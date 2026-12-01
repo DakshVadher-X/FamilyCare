@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin_layout :: adminHead('Feedback Detail')}">
+  <title>Feedback Detail | FamilyCare Admin</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/admin_layout :: shell('Feedback detail', 'tickets', ~{::#admin-ticket-detail-body})}">
+    <div id="admin-ticket-detail-body">
+
+      <div style="margin-bottom: 16px;">
+        <a th:href="@{/admin/tickets}" class="admin-card-link">&larr; Back to Feedback</a>
+      </div>
+
+      <div th:if="${successMessage != null}" class="admin-alert admin-alert-success" role="alert">
+        <span th:text="${successMessage}">Updated.</span>
+      </div>
+      <div th:if="${errorMessage != null}" class="admin-alert admin-alert-danger" role="alert">
+        <span th:text="${errorMessage}">Error.</span>
+      </div>
+
+      <!-- Feedback Header Card -->
+      <div class="admin-card" style="margin-bottom: 18px;">
+        <div class="admin-card-header" style="flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 class="admin-card-title" style="font-size: 1.15rem;" th:text="${'Feedback #' + ticket.id + ': ' + ticket.subject}">Feedback #1</h2>
+            <div class="text-muted" style="font-size: 0.8rem; margin-top: 4px;">
+              Requester: <strong th:text="${ticket.requesterName}">User</strong>
+              (<span th:text="${ticket.requesterEmail}">user@example.com</span>)
+              &bull; Category: <span th:text="${ticket.category}">ACCOUNT</span>
+              &bull; Priority:
+              <span class="badge"
+                    th:classappend="${ticket.priority == 'HIGH' ? 'badge-suspended' : (ticket.priority == 'MEDIUM' ? 'badge-pending' : 'badge-active')}"
+                    th:text="${ticket.priority}">MEDIUM</span>
+              &bull; Status:
+              <span class="badge"
+                    th:classappend="${ticket.status == 'RESOLVED' ? 'badge-active' : (ticket.status == 'IN_PROGRESS' ? 'badge-pending' : 'badge-suspended')}"
+                    th:text="${ticket.status}">OPEN</span>
+            </div>
+          </div>
+
+          <!-- Status Transition Buttons (SUPER_ADMIN & SUPPORT_AGENT only; hidden from ANALYST) -->
+          <div sec:authorize="hasAnyRole('SUPER_ADMIN', 'SUPPORT_AGENT')" th:if="${canAct}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <form th:if="${ticket.status == 'OPEN'}"
+                  th:action="@{'/admin/tickets/' + ${ticket.id} + '/status'}"
+                  method="post"
+                  style="display: inline;">
+              <input type="hidden" name="status" value="IN_PROGRESS"/>
+              <button type="submit" class="btn-sm btn-sm-primary">Mark in progress</button>
+            </form>
+
+            <form th:if="${ticket.status == 'OPEN' || ticket.status == 'IN_PROGRESS'}"
+                  th:action="@{'/admin/tickets/' + ${ticket.id} + '/status'}"
+                  method="post"
+                  style="display: inline;">
+              <input type="hidden" name="status" value="RESOLVED"/>
+              <button type="submit" class="btn-sm">Mark resolved</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversation Thread -->
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <h3 class="admin-card-title">Feedback conversation</h3>
+          <span class="card-meta" th:text="${#lists.size(messages) + ' messages'}">1 messages</span>
+        </div>
+
+        <div class="admin-ticket-thread">
+          <article th:each="m : ${messages}"
+                   class="admin-ticket-msg"
+                   th:classappend="${m.authorType == 'STAFF'} ? 'staff' : 'user'">
+            <div class="admin-ticket-msg-meta">
+              <strong th:text="${m.authorLabel}">Author</strong>
+              <span th:text="${m.createdAtFormatted}">Timestamp</span>
+            </div>
+            <p class="admin-ticket-msg-body" th:text="${m.body}">Body</p>
+          </article>
+        </div>
+
+        <!-- Reply Form (SUPER_ADMIN & SUPPORT_AGENT only; completely absent for ANALYST) -->
+        <div sec:authorize="hasAnyRole('SUPER_ADMIN', 'SUPPORT_AGENT')"
+             th:if="${canAct}"
+             style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <form th:action="@{'/admin/tickets/' + ${ticket.id} + '/reply'}"
+                th:object="${replyForm}"
+                method="post"
+                novalidate>
+            <label for="admin-reply-body" style="display: block; font-weight: 600; font-size: 0.84rem; margin-bottom: 6px; color: var(--heading);">
+              Staff reply (max 2000 characters)
+            </label>
+            <textarea id="admin-reply-body"
+                      th:field="*{body}"
+                      rows="4"
+                      class="form-input"
+                      style="width: 100%; height: auto; resize: vertical;"
+                      maxlength="2000"
+                      required
+                      placeholder="Write a helpful response..."></textarea>
+            <div th:if="${#fields.hasErrors('body')}" th:errors="*{body}"
+                 style="color: var(--danger); font-size: 0.8rem; font-weight: 600; margin-top: 4px;">Reply error</div>
+            <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn-sm btn-sm-primary">Send reply</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </th:block>
+</body>
+</html>

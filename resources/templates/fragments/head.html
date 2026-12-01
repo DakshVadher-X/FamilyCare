@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Standard Landing Page Head Fragment -->
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <meta name="description" content="FamilyCare - A calm, private family health management platform to coordinate medicines, appointments, health records, and emergency alerts.">
+
+  <title th:text="${title != null ? title + ' | FamilyCare' : 'FamilyCare'}">FamilyCare</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Inline no-flash theme script (copied from comment at top of theme.js) -->
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('familycare-theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        if (t) document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('familycare-senior') === 'true') document.documentElement.classList.add('senior');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" th:href="@{/css/theme.css}">
+  <link rel="stylesheet" th:href="@{/css/home.css}">
+  <!-- CSRF Meta Tags -->
+  <meta th:name="_csrf" th:content="${_csrf.token}" th:if="${_csrf != null}"/>
+  <meta th:name="_csrf_header" th:content="${_csrf.headerName}" th:if="${_csrf != null}"/>
+
+  <!-- Anonymous Analytics Cookie Consent Beacon -->
+  <script>
+    (function() {
+      function initConsent() {
+        try {
+          var consent = localStorage.getItem('fc_analytics_consent');
+          if (consent === '1') {
+            fetch('/api/analytics/consent', {
+              method: 'POST',
+              headers: { 'X-Analytics-Consent': '1', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: window.location.pathname }),
+              keepalive: true
+            }).catch(function() {});
+            return;
+          }
+          if (consent === '0') return;
+
+          var bar = document.createElement('div');
+          bar.id = 'analytics-consent-bar';
+          bar.setAttribute('role', 'region');
+          bar.setAttribute('aria-label', 'Analytics cookie consent');
+          bar.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;max-width:540px;width:calc(100% - 32px);background:var(--surface,#ffffff);color:var(--text,#1e293b);padding:14px 20px;border-radius:12px;box-shadow:0 10px 25px -5px rgba(0,0,0,0.1),0 8px 10px -6px rgba(0,0,0,0.1);border:1px solid var(--border,#e2e8f0);display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:0.875rem;';
+          bar.innerHTML = '<span>We use anonymous analytics to understand site usage. No cookies or personal data stored.</span>' +
+            '<div style="display:flex;gap:8px;flex-shrink:0;">' +
+            '<button id="fc-consent-decline" style="padding:6px 12px;border:1px solid var(--border,#cbd5e1);background:transparent;color:var(--text,#475569);border-radius:6px;cursor:pointer;font-size:0.8125rem;">Decline</button>' +
+            '<button id="fc-consent-accept" style="padding:6px 14px;border:none;background:var(--primary,#2563eb);color:#fff;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.8125rem;">Accept</button>' +
+            '</div>';
+          document.body.appendChild(bar);
+
+          document.getElementById('fc-consent-accept').addEventListener('click', function() {
+            localStorage.setItem('fc_analytics_consent', '1');
+            bar.remove();
+            fetch('/api/analytics/consent', {
+              method: 'POST',
+              headers: { 'X-Analytics-Consent': '1', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: window.location.pathname }),
+              keepalive: true
+            }).catch(function() {});
+          });
+
+          document.getElementById('fc-consent-decline').addEventListener('click', function() {
+            localStorage.setItem('fc_analytics_consent', '0');
+            bar.remove();
+          });
+        } catch(e) {}
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initConsent);
+      } else {
+        initConsent();
+      }
+    })();
+  </script>
+  <script defer th:src="@{/js/sweet-alert.js}"></script>
+</head>
+
+<!-- Authentication Pages Head Fragment -->
+<head th:fragment="authHead(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <meta name="description" content="FamilyCare - Secure, calm family healthcare authentication.">
+
+  <title th:text="${title != null ? title + ' | FamilyCare' : 'FamilyCare'}">FamilyCare</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Inline no-flash theme script -->
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('familycare-theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        if (t) document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('familycare-senior') === 'true') document.documentElement.classList.add('senior');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" th:href="@{/css/theme.css}">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <!-- CSRF Meta Tags -->
+  <meta th:name="_csrf" th:content="${_csrf.token}" th:if="${_csrf != null}"/>
+  <meta th:name="_csrf_header" th:content="${_csrf.headerName}" th:if="${_csrf != null}"/>
+
+  <!-- Anonymous Analytics Cookie Consent Beacon -->
+  <script>
+    (function() {
+      function initConsent() {
+        try {
+          var consent = localStorage.getItem('fc_analytics_consent');
+          if (consent === '1') {
+            fetch('/api/analytics/consent', {
+              method: 'POST',
+              headers: { 'X-Analytics-Consent': '1', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: window.location.pathname }),
+              keepalive: true
+            }).catch(function() {});
+            return;
+          }
+          if (consent === '0') return;
+
+          var bar = document.createElement('div');
+          bar.id = 'analytics-consent-bar';
+          bar.setAttribute('role', 'region');
+          bar.setAttribute('aria-label', 'Analytics cookie consent');
+          bar.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;max-width:540px;width:calc(100% - 32px);background:var(--surface,#ffffff);color:var(--text,#1e293b);padding:14px 20px;border-radius:12px;box-shadow:0 10px 25px -5px rgba(0,0,0,0.1),0 8px 10px -6px rgba(0,0,0,0.1);border:1px solid var(--border,#e2e8f0);display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:0.875rem;';
+          bar.innerHTML = '<span>We use anonymous analytics to understand site usage. No cookies or personal data stored.</span>' +
+            '<div style="display:flex;gap:8px;flex-shrink:0;">' +
+            '<button id="fc-consent-decline" style="padding:6px 12px;border:1px solid var(--border,#cbd5e1);background:transparent;color:var(--text,#475569);border-radius:6px;cursor:pointer;font-size:0.8125rem;">Decline</button>' +
+            '<button id="fc-consent-accept" style="padding:6px 14px;border:none;background:var(--primary,#2563eb);color:#fff;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.8125rem;">Accept</button>' +
+            '</div>';
+          document.body.appendChild(bar);
+
+          document.getElementById('fc-consent-accept').addEventListener('click', function() {
+            localStorage.setItem('fc_analytics_consent', '1');
+            bar.remove();
+            fetch('/api/analytics/consent', {
+              method: 'POST',
+              headers: { 'X-Analytics-Consent': '1', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: window.location.pathname }),
+              keepalive: true
+            }).catch(function() {});
+          });
+
+          document.getElementById('fc-consent-decline').addEventListener('click', function() {
+            localStorage.setItem('fc_analytics_consent', '0');
+            bar.remove();
+          });
+        } catch(e) {}
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initConsent);
+      } else {
+        initConsent();
+      }
+    })();
+  </script>
+  <script defer th:src="@{/js/sweet-alert.js}"></script>
+</head>
+<body>
+</body>
+</html>

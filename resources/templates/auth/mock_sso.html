@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="'Sign in with ' + ${providerName} + ' | FamilyCare'">Sign in with Social SSO | FamilyCare</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" th:href="@{/css/theme.css}">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+
+  <style>
+    .sso-card {
+      max-width: 460px;
+      margin: 40px auto;
+      background: var(--auth-surface, #ffffff);
+      border: 1px solid var(--auth-border, #e2e8f0);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+    .sso-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .sso-icon-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .sso-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--auth-heading, #0f172a);
+      margin: 0 0 6px 0;
+    }
+    .sso-subtitle {
+      font-size: 0.9rem;
+      color: var(--auth-muted, #64748b);
+      margin: 0;
+    }
+    .account-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border: 1px solid var(--auth-border, #e2e8f0);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+      width: 100%;
+    }
+    .account-item:hover {
+      border-color: #2563eb;
+      background: #f8faff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+    }
+    .account-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e0e7ff;
+      color: #3730a3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .account-info {
+      flex: 1;
+      overflow: hidden;
+    }
+    .account-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+    .account-email {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    .dev-sso-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .custom-account-toggle {
+      background: none;
+      border: none;
+      color: #2563eb;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      display: inline-block;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="auth-viewport">
+
+  <div class="sso-card">
+    <div class="sso-header">
+      <div class="sso-icon-badge">
+        <!-- Google Icon -->
+        <svg th:if="${provider == 'google'}" style="width: 28px; height: 28px;" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        <!-- Apple Icon -->
+        <svg th:if="${provider == 'apple'}" style="width: 28px; height: 28px;" viewBox="0 0 24 24" fill="#000">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.93-2.85-.9.04-1.99.6-2.63 1.35-.56.65-.99 1.7-0.88 2.73 1 .08 1.96-.48 2.58-1.23z"/>
+        </svg>
+      </div>
+
+      <h1 class="sso-title" th:text="'Sign in with ' + ${providerName}">Sign in with Provider</h1>
+      <p class="sso-subtitle">Choose an account to continue to <strong>FamilyCare Healthcare</strong></p>
+    </div>
+
+    <!-- One-Click Account 1: Neetyam Patel -->
+    <form th:action="@{'/oauth2/dev/' + ${provider}}" method="post">
+      <input type="hidden" name="email" value="neetyampatel@gmail.com">
+      <input type="hidden" name="name" value="Neetyam Patel">
+      <input type="hidden" name="sub" value="sub-neetyam-google-01">
+      <button type="submit" class="account-item">
+        <div class="account-avatar">NP</div>
+        <div class="account-info">
+          <div class="account-name">Neetyam Patel</div>
+          <div class="account-email">neetyampatel@gmail.com</div>
+        </div>
+        <svg style="width: 18px; height: 18px; color: #94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </form>
+
+    <!-- One-Click Account 2: Sarah Patel -->
+    <form th:action="@{'/oauth2/dev/' + ${provider}}" method="post">
+      <input type="hidden" name="email" value="sarah.patel@gmail.com">
+      <input type="hidden" name="name" value="Sarah Patel">
+      <input type="hidden" name="sub" value="sub-sarah-google-02">
+      <button type="submit" class="account-item">
+        <div class="account-avatar" style="background: #fce7f3; color: #9d174d;">SP</div>
+        <div class="account-info">
+          <div class="account-name">Sarah Patel</div>
+          <div class="account-email">sarah.patel@gmail.com</div>
+        </div>
+        <svg style="width: 18px; height: 18px; color: #94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </form>
+
+    <!-- One-Click Account 3: New Family User (Alex Morgan) -->
+    <form th:action="@{'/oauth2/dev/' + ${provider}}" method="post">
+      <input type="hidden" name="email" value="alex.morgan@familycare.io">
+      <input type="hidden" name="name" value="Alex Morgan">
+      <input type="hidden" name="sub" value="sub-alex-google-03">
+      <button type="submit" class="account-item">
+        <div class="account-avatar" style="background: #ecfdf5; color: #065f46;">AM</div>
+        <div class="account-info">
+          <div class="account-name">Alex Morgan <span style="font-size: 0.75rem; font-weight: normal; color: #059669;">(New Verified Profile)</span></div>
+          <div class="account-email">alex.morgan@familycare.io</div>
+        </div>
+        <svg style="width: 18px; height: 18px; color: #94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </form>
+
+    <!-- Toggle Custom Profile -->
+    <div style="text-align: center; margin-top: 14px;">
+      <button type="button" class="custom-account-toggle" onclick="document.getElementById('custom-sso-form').style.display = 'block'; this.style.display = 'none';">
+        + Use another account
+      </button>
+    </div>
+
+    <!-- Custom Profile Form -->
+    <form id="custom-sso-form" style="display: none; margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 16px;" th:action="@{'/oauth2/dev/' + ${provider}}" method="post">
+      <div class="auth-field-group" style="margin-bottom: 10px;">
+        <label class="auth-field-label">Full Name</label>
+        <input type="text" name="name" class="auth-modern-input" placeholder="e.g. John Doe" required>
+      </div>
+      <div class="auth-field-group" style="margin-bottom: 14px;">
+        <label class="auth-field-label">Email address</label>
+        <input type="email" name="email" class="auth-modern-input" placeholder="e.g. user@gmail.com" required>
+      </div>
+      <button type="submit" class="auth-btn auth-btn-primary" style="width: 100%; min-height: 42px;">
+        Continue with this account
+      </button>
+    </form>
+
+    <div style="text-align: center; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+      <a th:href="@{/login}" style="color: #64748b; font-size: 0.85rem; text-decoration: none;">
+        ← Back to standard login
+      </a>
+    </div>
+  </div>
+
+</body>
+</html>

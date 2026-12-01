@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin_layout :: adminHead('Staff Management')}">
+  <title>Staff Management | FamilyCare Admin</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/admin_layout :: shell('Staff management', 'staff', ~{::#admin-staff-body})}">
+    <div id="admin-staff-body">
+
+      <!-- Flash alerts -->
+      <div th:if="${successMessage != null}" class="admin-alert admin-alert-success" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Operation completed successfully.</span>
+      </div>
+      <div th:if="${errorMessage != null}" class="admin-alert admin-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <div class="privacy-banner" role="note" style="background-color: var(--primary-subtle); border-color: rgba(194, 85, 47, 0.3); color: var(--primary);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"/>
+          <path d="M19 21v-2a6 6 0 0 0-12 0v2"/>
+        </svg>
+        <span>
+          <strong>SUPER_ADMIN Access Area:</strong> Only users with the <code>ROLE_SUPER_ADMIN</code> platform authority can view and manage staff members.
+        </span>
+      </div>
+
+      <!-- One-Time Staff Invite Link Banner -->
+      <div th:if="${oneTimeInviteLink != null}" class="admin-card" role="alert" style="margin-bottom: 24px; border: 2px solid var(--accent); background: var(--card-bg, #fff);">
+        <div style="padding: 20px;">
+          <div style="display: flex; align-items: flex-start; gap: 14px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent); flex-shrink: 0; margin-top: 2px;">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <div style="flex: 1;">
+              <h3 style="margin: 0 0 6px 0; font-size: 1.05rem; font-weight: 700; color: var(--heading);">One-Time Staff Invitation Link Generated</h3>
+              <p style="margin: 0 0 12px 0; font-size: 0.85rem; color: var(--muted);">
+                <strong>Important:</strong> Because email sending is unconfigured or local, this link is shown <em>only once</em>. Please copy it and share it with the new staff member securely.
+              </p>
+              <div style="display: flex; gap: 10px; align-items: center; max-width: 700px;">
+                <input type="text" id="one-time-invite-input" th:value="${oneTimeInviteLink}" readonly class="form-input" style="font-family: monospace; font-size: 0.82rem; width: 100%; background: var(--bg);" />
+                <button type="button" id="copy-invite-btn" class="btn-sm btn-sm-primary" style="white-space: nowrap; height: 38px;" onclick="copyInviteLink()">Copy Link</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Create Staff Account Card -->
+      <div class="admin-card" style="margin-bottom: 24px;">
+        <div class="admin-card-header">
+          <h2 class="admin-card-title">Create administrative staff account</h2>
+        </div>
+        <div style="padding: 20px;">
+          <form th:action="@{/admin/staff/create}" method="post" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <div style="flex: 1; min-width: 180px;">
+              <label for="create-name" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--heading);">Full name</label>
+              <input type="text" id="create-name" name="fullName" class="form-input" placeholder="e.g. Alex Morgan" required minlength="2" style="width: 100%;">
+            </div>
+            <div style="flex: 1.2; min-width: 200px;">
+              <label for="create-email" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--heading);">Staff email address</label>
+              <input type="email" id="create-email" name="email" class="form-input" placeholder="staff@domain.com" required style="width: 100%;">
+            </div>
+            <div style="width: 170px;">
+              <label for="create-role" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--heading);">Platform role</label>
+              <select id="create-role" name="role" class="form-select" required style="width: 100%;">
+                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                <option value="SUPPORT_AGENT" selected>SUPPORT_AGENT</option>
+                <option value="ANALYST">ANALYST</option>
+              </select>
+            </div>
+            <div style="flex: 1.5; min-width: 220px;">
+              <label for="create-reason" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--heading);">Reason (min 5 chars)</label>
+              <input type="text" id="create-reason" name="reason" class="form-input" placeholder="Justification for staff creation..." required minlength="5" style="width: 100%;">
+            </div>
+            <div>
+              <button type="submit" class="btn-sm btn-sm-primary" style="height: 38px;">Create staff account</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Staff Accounts Table Card -->
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <h2 class="admin-card-title">Administrative staff roster</h2>
+        </div>
+        <div class="admin-table-container">
+          <table class="admin-table" aria-label="Staff Accounts Table">
+            <thead>
+              <tr>
+                <th>Staff member</th>
+                <th>Email</th>
+                <th>Assigned platform role</th>
+                <th>Status</th>
+                <th>Capabilities</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(staffMembers)}">
+                <td colspan="6" style="text-align: center; color: var(--muted); padding: 20px;">No staff accounts configured.</td>
+              </tr>
+              <tr th:each="staff : ${staffMembers}">
+                <td style="font-weight: 600;" th:text="${staff.fullName}">Staff Name</td>
+                <td th:text="${staff.email}">email@domain.com</td>
+                <td>
+                  <span class="badge" th:classappend="${staff.platformRole == 'SUPER_ADMIN' ? 'badge-priority-high' : 'badge-role'}"
+                        th:text="${staff.platformRole}">SUPER_ADMIN</span>
+                </td>
+                <td>
+                  <span class="badge"
+                        th:classappend="${staff.status == 'ACTIVE' ? 'badge-active' : (staff.status == 'INVITED' ? 'badge-priority-medium' : 'badge-priority-low')}"
+                        th:text="${staff.status}">ACTIVE</span>
+                </td>
+                <td style="font-size: 0.76rem; color: var(--muted);">
+                  <span th:if="${staff.platformRole == 'SUPER_ADMIN'}">Full access (all permissions, staff management, CSV export)</span>
+                  <span th:if="${staff.platformRole == 'SUPPORT_AGENT'}">Operational support (view users, suspend/activate, tickets, SOS acknowledge)</span>
+                  <span th:if="${staff.platformRole == 'ANALYST'}">Read-only audit & analytics (view dashboard, audit logs; no mutations)</span>
+                </td>
+                <td>
+                  <div th:if="${staff.email != adminEmail}" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                    <!-- Resend Invite (if INVITED) -->
+                    <form th:if="${staff.status == 'INVITED'}" th:action="@{'/admin/staff/' + ${staff.id} + '/resend-invite'}" method="post" style="display: inline;">
+                      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+                      <button type="submit" class="btn-sm" style="font-size: 0.75rem;">Resend invite</button>
+                    </form>
+
+                    <!-- Change Role (if not DEACTIVATED) -->
+                    <button th:if="${staff.status != 'DEACTIVATED'}"
+                            type="button" class="btn-sm btn-open-role-modal"
+                            th:data-user-id="${staff.id}"
+                            th:data-user-name="${staff.fullName}"
+                            th:data-user-role="${staff.platformRole}">
+                      Change role
+                    </button>
+
+                    <!-- Revoke (if not DEACTIVATED) -->
+                    <form th:if="${staff.status != 'DEACTIVATED'}" th:action="@{'/admin/staff/' + ${staff.id} + '/revoke'}" method="post" style="display: inline;"
+                          data-confirm-title="Revoke staff access?"
+                          data-confirm-message="Are you sure you want to revoke this staff member account? Active sessions will be terminated and status set to DEACTIVATED."
+                          data-confirm-danger="true"
+                          data-confirm-btn="Revoke access">
+                      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+                      <input type="hidden" name="reason" value="Revoked from administrative dashboard." />
+                      <button type="submit" class="btn-sm btn-sm-danger">Revoke</button>
+                    </form>
+
+                    <!-- Reactivate (if DEACTIVATED) -->
+                    <form th:if="${staff.status == 'DEACTIVATED'}" th:action="@{'/admin/staff/' + ${staff.id} + '/reactivate'}" method="post" style="display: inline;"
+                          data-confirm-title="Reactivate staff account?"
+                          data-confirm-message="Are you sure you want to reactivate this staff account? A new 48-hour invitation will be generated."
+                          data-confirm-btn="Reactivate">
+                      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+                      <input type="hidden" name="reason" value="Reactivated from administrative roster." />
+                      <button type="submit" class="btn-sm btn-sm-primary">Reactivate</button>
+                    </form>
+                  </div>
+                  <span th:if="${staff.email == adminEmail}" style="font-size: 0.75rem; color: var(--muted);">
+                    (Current user)
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Role Change Confirm Modal -->
+      <div id="role-change-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="role-modal-title" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-header">
+            <h2 id="role-modal-title" class="modal-title">Modify administrative role</h2>
+            <button type="button" class="modal-close-btn btn-close-role-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <form id="role-modal-form" method="post" action="">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <div class="modal-body">
+              <p id="role-modal-desc" style="color: var(--muted); font-size: 0.88rem; margin: 0 0 14px 0;">
+                Select a new platform role for <strong id="role-modal-target-name"></strong>. Active sessions will be terminated immediately upon role update.
+              </p>
+              <div style="margin-bottom: 14px;">
+                <label for="modal-role-select" style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--heading); margin-bottom: 6px;">
+                  Assigned platform role:
+                </label>
+                <select id="modal-role-select" name="role" class="form-select" style="width: 100%;" required>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN (Full administrative access)</option>
+                  <option value="SUPPORT_AGENT">SUPPORT_AGENT (Customer support & SOS)</option>
+                  <option value="ANALYST">ANALYST (Read-only analytics & audits)</option>
+                  <option value="NONE">NONE (Demote to standard user)</option>
+                </select>
+              </div>
+              <div>
+                <label for="role-reason-input" style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--heading); margin-bottom: 6px;">
+                  Justification reason (required, minimum 5 characters):
+                </label>
+                <textarea id="role-reason-input" name="reason" rows="3" class="form-input" style="height: auto; resize: vertical; width: 100%;"
+                          placeholder="Enter administrative justification for this role assignment..." required minlength="5"></textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn-sm btn-close-role-modal">Cancel</button>
+              <button type="submit" id="role-modal-confirm-btn" class="btn-sm btn-sm-primary">Confirm role update</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script>
+        document.addEventListener('DOMContentLoaded', function() {
+          const modal = document.getElementById('role-change-modal');
+          if (!modal) return;
+          const form = document.getElementById('role-modal-form');
+          const targetName = document.getElementById('role-modal-target-name');
+          const roleSelect = document.getElementById('modal-role-select');
+          const reasonInput = document.getElementById('role-reason-input');
+
+          document.querySelectorAll('.btn-open-role-modal').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              const userId = this.getAttribute('data-user-id');
+              const userName = this.getAttribute('data-user-name');
+              const userRole = this.getAttribute('data-user-role');
+
+              form.action = '/admin/staff/' + userId + '/role';
+              targetName.textContent = userName;
+              if (userRole && roleSelect.querySelector('option[value="' + userRole + '"]')) {
+                roleSelect.value = userRole;
+              } else {
+                roleSelect.value = 'SUPPORT_AGENT';
+              }
+              reasonInput.value = '';
+              modal.classList.add('active');
+              modal.setAttribute('aria-hidden', 'false');
+              reasonInput.focus();
+            });
+          });
+
+          document.querySelectorAll('.btn-close-role-modal').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              modal.classList.remove('active');
+              modal.setAttribute('aria-hidden', 'true');
+            });
+          });
+
+          form.addEventListener('submit', function(e) {
+            if (!reasonInput.value || reasonInput.value.trim().length < 5) {
+              e.preventDefault();
+              if (window.FCAlert) {
+                window.FCAlert.warning('Justification required', 'Please enter a reason of at least 5 characters for the audit record.').then(function() {
+                  reasonInput.focus();
+                });
+              } else {
+                alert('Please enter a reason of at least 5 characters for the audit record.');
+                reasonInput.focus();
+              }
+            }
+          });
+        });
+
+        function copyInviteLink() {
+          const input = document.getElementById('one-time-invite-input');
+          if (!input) return;
+          navigator.clipboard.writeText(input.value).then(function() {
+            const btn = document.getElementById('copy-invite-btn');
+            if (btn) {
+              const orig = btn.textContent;
+              btn.textContent = 'Copied!';
+              setTimeout(() => { btn.textContent = orig; }, 2000);
+            }
+            if (window.FCAlert) window.FCAlert.toast('One-time invite link copied to clipboard', 'success');
+          }).catch(function() {
+            input.select();
+            document.execCommand('copy');
+          });
+        }
+      </script>
+
+    </div>
+  </th:block>
+</body>
+</html>

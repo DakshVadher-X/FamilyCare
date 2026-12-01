@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('People & Access')}">
+  <title>People &amp; Access | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('People & Access', 'family', ~{::#app-people-body})}">
+    <div id="app-people-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Household People Header">
+        <div>
+          <h1 class="app-page-title" th:text="${household.name}">Household</h1>
+          <p class="app-page-subtitle">
+            Manage household member accounts, role permissions, profile access, and pending invitations.
+            Your role: <strong th:text="${householdRole}">FAMILY_ADMIN</strong>.
+          </p>
+        </div>
+
+        <div class="family-header-actions">
+          <a th:href="@{/app/family}" class="btn btn-secondary">
+            <span>Family profiles</span>
+          </a>
+          <a th:href="@{/app/chat}" class="btn btn-secondary">
+            <span>Family chat</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Operation successful.</span>
+      </div>
+
+      <div th:if="${newInviteUrl != null}" class="dash-card invite-link-banner" role="region" aria-label="Shareable Invite Link">
+        <div class="invite-link-row">
+          <div>
+            <strong>One-time invite link generated for <span th:text="${newInviteEmail}">user@example.com</span> (<span th:text="${newInviteRole}">FAMILY_MEMBER</span>)</strong>
+            <p class="form-hint" style="margin: 4px 0 0 0;">Copy and share this link now. For security, the full link is only shown once.</p>
+          </div>
+          <div class="invite-link-controls">
+            <input type="text" id="new-invite-url" class="fc-input" readonly th:value="${newInviteUrl}" aria-label="Generated invite link">
+            <button type="button" id="copy-invite-link-btn" class="btn btn-primary btn-sm">Copy link</button>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Admin-only Invite Form -->
+      <section class="dash-card" th:if="${isHouseholdAdmin}" aria-label="Invite Household Account" style="margin-bottom: var(--space-24);">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">Invite a household member or caregiver</h2>
+        </div>
+        <form th:action="@{/app/family/people/invite}" method="post" class="people-invite-form people-action-form">
+          <div class="people-invite-grid">
+            <div class="fc-field" style="margin-bottom: 0;">
+              <label for="invite-email" class="fc-label">Email address</label>
+              <input id="invite-email"
+                     name="email"
+                     type="email"
+                     class="fc-input"
+                     required
+                     maxlength="255"
+                     placeholder="person@example.com"
+                     th:value="${inviteEmailInput}">
+            </div>
+
+            <div class="fc-field" style="margin-bottom: 0;">
+              <label for="invite-role" class="fc-label">Role</label>
+              <select id="invite-role" name="role" class="fc-select" required>
+                <option th:each="r : ${inviteRoles}"
+                        th:value="${r}"
+                        th:text="${r}"
+                        th:selected="${inviteRoleInput != null ? inviteRoleInput == r : r == 'FAMILY_MEMBER'}">FAMILY_MEMBER</option>
+              </select>
+            </div>
+
+            <div class="people-invite-submit">
+              <button type="submit" class="btn btn-primary">Send invite</button>
+            </div>
+          </div>
+          <p class="form-hint" style="margin: 8px 0 0 0;">
+            Invites expire after 7 days and can only be accepted when registering with the matching email address.
+          </p>
+        </form>
+      </section>
+
+      <!-- Active Household Accounts -->
+      <section class="dash-card" aria-label="Household Member Accounts" style="margin-bottom: var(--space-24);">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">Household accounts</h2>
+          <span class="dash-card-action" th:text="${#lists.size(householdMembers) + ' active'}">1 active</span>
+        </div>
+
+        <div class="people-list">
+          <article th:each="hm : ${householdMembers}" class="people-row">
+            <div class="people-row-main">
+              <div class="people-identity">
+                <div class="people-name-line">
+                  <strong th:text="${hm.fullName}">Account Name</strong>
+                  <span class="role-chip"
+                        th:classappend="${hm.role == 'FAMILY_ADMIN' ? ' role-chip-admin' : (hm.role == 'CAREGIVER' ? ' role-chip-caregiver' : ' role-chip-member')}"
+                        th:text="${hm.role}">FAMILY_ADMIN</span>
+                  <span class="badge-you" th:if="${hm.currentUser}">You</span>
+                </div>
+                <div class="people-email" th:text="${hm.email}">user@example.com</div>
+                <div class="people-scope-line" th:if="${hm.role == 'FAMILY_ADMIN'}">
+                  Access: All household profiles and settings
+                </div>
+                <div class="people-scope-line" th:if="${hm.role == 'FAMILY_MEMBER'}">
+                  Linked profile:
+                  <span th:text="${hm.linkedProfileName != null ? hm.linkedProfileName : 'None linked yet'}">None</span>
+                </div>
+                <div class="people-scope-line" th:if="${hm.role == 'CAREGIVER'}">
+                  Assigned profiles:
+                  <span th:if="${#lists.isEmpty(hm.assignedProfileNames)}">None assigned yet</span>
+                  <span th:unless="${#lists.isEmpty(hm.assignedProfileNames)}"
+                        th:text="${#strings.listJoin(hm.assignedProfileNames, ', ')}">Profiles</span>
+                </div>
+              </div>
+
+              <!-- Admin Controls -->
+              <div class="people-row-actions" th:if="${isHouseholdAdmin}">
+                <!-- Link profile for FAMILY_MEMBER -->
+                <form th:if="${hm.role == 'FAMILY_MEMBER' and !#lists.isEmpty(allHouseholdProfiles)}"
+                      th:action="@{'/app/family/people/' + ${hm.memberId} + '/link-profile'}"
+                      method="post"
+                      class="people-inline-form people-action-form">
+                  <label class="sr-only" th:for="${'link-profile-' + hm.memberId}">Linked profile</label>
+                  <select class="fc-select fc-select-sm"
+                          name="profileId"
+                          th:id="${'link-profile-' + hm.memberId}">
+                    <option value="">-- Unlinked --</option>
+                    <option th:each="p : ${allHouseholdProfiles}"
+                            th:value="${p.id}"
+                            th:text="${p.fullName}"
+                            th:selected="${hm.linkedProfileId != null and hm.linkedProfileId == p.id}">Profile</option>
+                  </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Link profile</button>
+                </form>
+
+                <!-- Assign profiles for CAREGIVER -->
+                <form th:if="${hm.role == 'CAREGIVER' and !#lists.isEmpty(allHouseholdProfiles)}"
+                      th:action="@{'/app/family/people/' + ${hm.memberId} + '/assign-profiles'}"
+                      method="post"
+                      class="people-assign-form people-action-form">
+                  <div class="people-checkbox-group">
+                    <label th:each="p : ${allHouseholdProfiles}" class="people-checkbox-item">
+                      <input type="checkbox"
+                             name="profileIds"
+                             th:value="${p.id}"
+                             th:checked="${hm.assignedProfileIds.contains(p.id)}">
+                      <span th:text="${p.fullName}">Profile</span>
+                    </label>
+                  </div>
+                  <button type="submit" class="btn btn-secondary btn-sm">Save assignments</button>
+                </form>
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm btn-open-role-modal"
+                        th:disabled="${hm.currentUser or hm.lastAdmin}"
+                        th:attr="data-action-url=@{'/app/family/people/' + ${hm.memberId} + '/role'},
+                                 data-member-name=${hm.fullName},
+                                 data-current-role=${hm.role},
+                                 title=${hm.currentUser ? 'You cannot change your own role' : (hm.lastAdmin ? 'Last family admin cannot be demoted' : 'Change role')}">
+                  Change role
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-danger btn-sm btn-open-remove-modal"
+                        th:disabled="${hm.currentUser or hm.lastAdmin}"
+                        th:attr="data-action-url=@{'/app/family/people/' + ${hm.memberId} + '/remove'},
+                                 data-member-name=${hm.fullName},
+                                 title=${hm.currentUser ? 'Cannot remove yourself' : (hm.lastAdmin ? 'Last family admin cannot be removed' : 'Remove member')}">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Admin-only Pending Invites -->
+      <section class="dash-card" th:if="${isHouseholdAdmin}" aria-label="Pending Invitations">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">Pending invitations</h2>
+          <span class="dash-card-action" th:text="${#lists.size(pendingInvites) + ' pending'}">0 pending</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(pendingInvites)}">
+          <p class="empty-state-desc">No active pending invitations right now.</p>
+        </div>
+
+        <div class="people-list" th:unless="${#lists.isEmpty(pendingInvites)}">
+          <article th:each="inv : ${pendingInvites}" class="people-row">
+            <div class="people-row-main">
+              <div class="people-identity">
+                <div class="people-name-line">
+                  <strong th:text="${inv.email}">invited@example.com</strong>
+                  <span class="role-chip" th:text="${inv.role}">FAMILY_MEMBER</span>
+                </div>
+                <div class="people-email">
+                  Invited by <span th:text="${inv.invitedByName}">Admin</span>
+                  • Expires <span th:text="${#temporals.format(inv.expiresAt, 'MMM d, yyyy h:mm a')}">Date</span>
+                </div>
+              </div>
+              <div class="people-row-actions">
+                <form th:action="@{'/app/family/people/invites/' + ${inv.id} + '/revoke'}"
+                      method="post"
+                      class="revoke-invite-form people-action-form"
+                      th:attr="data-invite-email=${inv.email}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Revoke</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Change Role Modal -->
+      <div id="change-role-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="change-role-title" aria-hidden="true">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="change-role-title" class="fc-modal-title">Change household role</h2>
+            <button type="button" class="fc-modal-close btn-close-role-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <form id="change-role-form" method="post" th:action="@{/app/family/people}" class="people-action-form">
+            <p style="margin-top: 0;">Update household role for <strong id="role-member-name">Member</strong>.</p>
+            <div class="fc-field">
+              <label for="role-select" class="fc-label">New role</label>
+              <select id="role-select" name="newRole" class="fc-select" required>
+                <option th:each="r : ${allRoles}" th:value="${r}" th:text="${r}">FAMILY_MEMBER</option>
+              </select>
+            </div>
+            <div class="fc-field">
+              <label for="role-reason" class="fc-label">Reason <span class="required">*</span></label>
+              <textarea id="role-reason" name="reason" class="fc-input" rows="2" required minlength="3" maxlength="250"
+                        placeholder="Why is this role changing?"></textarea>
+            </div>
+            <div class="fc-field">
+              <label class="people-checkbox-item">
+                <input type="checkbox" id="role-confirmed" name="confirmed" value="true" required>
+                <span>I confirm this role change (audited).</span>
+              </label>
+            </div>
+            <div class="fc-modal-footer">
+              <button type="button" class="btn btn-secondary btn-close-role-modal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Save role</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Remove Member Modal -->
+      <div id="remove-member-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="remove-member-title" aria-hidden="true">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="remove-member-title" class="fc-modal-title">Remove household member</h2>
+            <button type="button" class="fc-modal-close btn-close-remove-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <form id="remove-member-form" method="post" th:action="@{/app/family/people}" class="people-action-form">
+            <p style="margin-top: 0;">
+              Remove <strong id="remove-member-name">Member</strong> from this household? Their active sessions will be signed out immediately.
+            </p>
+            <div class="fc-field">
+              <label for="remove-reason" class="fc-label">Reason <span class="required">*</span></label>
+              <textarea id="remove-reason" name="reason" class="fc-input" rows="2" required minlength="3" maxlength="250"
+                        placeholder="Required audit reason for removal"></textarea>
+            </div>
+            <div class="fc-field">
+              <label class="people-checkbox-item">
+                <input type="checkbox" id="remove-confirmed" name="confirmed" value="true" required>
+                <span>I confirm removing this user from the household.</span>
+              </label>
+            </div>
+            <div class="fc-modal-footer">
+              <button type="button" class="btn btn-secondary btn-close-remove-modal">Cancel</button>
+              <button type="submit" class="btn btn-danger">Remove member</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </th:block>
+
+  <script th:src="@{/js/people.js}" defer></script>
+</body>
+</html>

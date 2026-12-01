@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Vitals')}">
+  <title>Vitals | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Vitals', 'vitals', ~{::#app-vitals-body})}">
+    <div id="app-vitals-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Vitals Header">
+        <div>
+          <h1 class="app-page-title">Health vitals</h1>
+          <p class="app-page-subtitle">Log blood pressure, glucose, heart rate, oxygen saturation, and weight trends.</p>
+        </div>
+
+        <button type="button" id="open-log-vital-btn" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Log vitals</span>
+        </button>
+      </section>
+
+      <!-- Mandatory Tracking Disclaimer -->
+      <div class="vital-disclaimer-box" role="note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span>For tracking only, not medical advice.</span>
+      </div>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Reading logged.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Filters -->
+      <section class="dash-card filter-bar-card" aria-label="Filter Vitals">
+        <form th:action="@{/app/vitals}" method="get" class="filter-controls" role="search">
+          <div class="filter-field">
+            <label for="vital-filter-member" class="form-label">Family member</label>
+            <select id="vital-filter-member" name="memberId" class="form-control">
+              <option value="" th:selected="${selectedMemberId == null}">All family</option>
+              <option th:each="m : ${members}"
+                      th:value="${m.id}"
+                      th:text="${m.fullName}"
+                      th:selected="${selectedMemberId != null && selectedMemberId == m.id}">Member</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="vital-filter-type" class="form-label">Vital type</label>
+            <select id="vital-filter-type" name="type" class="form-control">
+              <option value="ALL" th:selected="${currentType == 'ALL'}">All types</option>
+              <option value="BP" th:selected="${currentType == 'BP'}">Blood pressure (BP)</option>
+              <option value="GLUCOSE" th:selected="${currentType == 'GLUCOSE'}">Glucose</option>
+              <option value="HEART_RATE" th:selected="${currentType == 'HEART_RATE'}">Heart rate</option>
+              <option value="SPO2" th:selected="${currentType == 'SPO2'}">SpO2</option>
+              <option value="WEIGHT" th:selected="${currentType == 'WEIGHT'}">Weight</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="vital-filter-start" class="form-label">Start date</label>
+            <input id="vital-filter-start" type="date" name="startDate" th:value="${startDate}" class="form-control">
+          </div>
+
+          <div class="filter-field">
+            <label for="vital-filter-end" class="form-label">End date</label>
+            <input id="vital-filter-end" type="date" name="endDate" th:value="${endDate}" class="form-control">
+          </div>
+
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+            <a th:href="@{/app/vitals}" class="btn btn-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- Inline SVG Trend Charts (Last 30 Readings Per Type) -->
+      <section class="dash-card" aria-label="Trend Charts Last 30 Readings" style="margin-bottom: var(--space-24);">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span>Trend charts (last 30 readings)</span>
+          </h2>
+        </div>
+
+        <div class="vitals-tabs" role="tablist" aria-label="Vital Trend Types">
+          <button th:each="chart : ${trendCharts.values()}"
+                  type="button"
+                  class="vitals-tab-btn vital-page-tab"
+                  role="tab"
+                  th:id="'vtab-' + ${chart.type}"
+                  th:attr="data-target=${'vpanel-' + chart.type},
+                           aria-controls=${'vpanel-' + chart.type},
+                           aria-selected=${activeChartType == chart.type}"
+                  th:classappend="${activeChartType == chart.type} ? 'is-active' : ''"
+                  th:text="${chart.label}">Type</button>
+        </div>
+
+        <div th:each="chart : ${trendCharts.values()}"
+             th:id="'vpanel-' + ${chart.type}"
+             class="vital-panel vital-page-panel"
+             role="tabpanel"
+             th:attr="aria-labelledby=${'vtab-' + chart.type}"
+             th:classappend="${activeChartType == chart.type} ? 'is-active' : ''">
+            <div class="vital-display-row">
+              <div>
+                <span class="vital-big-value" th:text="${chart.latestValue}">--</span>
+                <span class="vital-unit" th:text="${chart.unit}">mmHg</span>
+              </div>
+              <div th:if="${chart.latestStatus != null}">
+                <span class="status-chip"
+                      th:classappend="${chart.latestStatus == 'HIGH' ? 'high' : (chart.latestStatus == 'ELEVATED' ? 'elevated' : (chart.latestStatus == 'LOW' ? 'elevated' : 'normal'))}"
+                      th:text="${chart.latestStatus}">NORMAL</span>
+              </div>
+            </div>
+
+            <!-- Inline SVG Chart (No External Libraries) -->
+            <div class="vital-svg-wrap">
+              <div th:if="${#lists.isEmpty(chart.points)}" style="height: 150px; display: flex; align-items: center; justify-content: center; color: var(--muted);">
+                No readings logged for this metric yet.
+              </div>
+              <svg th:unless="${#lists.isEmpty(chart.points)}"
+                   viewBox="0 0 600 180"
+                   role="img"
+                   th:attr="aria-label=${chart.label + ' trend chart of last ' + #lists.size(chart.points) + ' readings'}"
+                   style="width: 100%; height: 180px; display: block;">
+                <title th:text="${chart.label + ' trend chart'}">Trend chart</title>
+                <line x1="36" y1="26" x2="564" y2="26" stroke="var(--border)" stroke-dasharray="4,4" stroke-width="1"/>
+                <line x1="36" y1="103" x2="564" y2="103" stroke="var(--border)" stroke-dasharray="4,4" stroke-width="1"/>
+                <line x1="36" y1="154" x2="564" y2="154" stroke="var(--border)" stroke-width="1"/>
+
+                <polyline fill="none"
+                          stroke="var(--primary)"
+                          stroke-width="2.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          th:attr="points=${chart.polyline1}"/>
+                <polyline th:if="${!#strings.isEmpty(chart.polyline2)}"
+                          fill="none"
+                          stroke="var(--secondary)"
+                          stroke-width="2"
+                          stroke-dasharray="5,4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          th:attr="points=${chart.polyline2}"/>
+
+                <g th:each="pt : ${chart.points}">
+                  <circle th:attr="cx=${pt.x}, cy=${pt.y1}" r="4" fill="var(--surface)" stroke="var(--primary)" stroke-width="2.2"/>
+                  <circle th:if="${pt.y2 != null}" th:attr="cx=${pt.x}, cy=${pt.y2}" r="3.5" fill="var(--surface)" stroke="var(--secondary)" stroke-width="2"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Accessible Table Fallback -->
+            <details class="vital-fallback-details" th:unless="${#lists.isEmpty(chart.points)}">
+              <summary>Accessible data table (<span th:text="${#lists.size(chart.points)}">0</span> readings)</summary>
+              <div class="vital-table-wrap">
+                <table class="vital-table" th:attr="aria-label=${chart.label + ' recent readings table'}">
+                  <thead>
+                    <tr>
+                      <th>Recorded</th>
+                      <th>Member</th>
+                      <th>Reading</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr th:each="pt : ${chart.points}">
+                      <td th:text="${pt.recordedAtFormatted}">Nov 25, 2026</td>
+                      <td th:text="${pt.memberName}">Self</td>
+                      <td th:text="${pt.displayValue + ' ' + chart.unit}">120/80 mmHg</td>
+                      <td th:text="${pt.status != null ? pt.status : '—'}">NORMAL</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+        </div>
+      </section>
+
+      <!-- Readings List -->
+      <section class="dash-card" aria-label="Vital Readings History">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>Recorded readings</span>
+          </h2>
+          <span class="dash-card-action" th:text="${readingsPage.totalElements + ' total'}">0 total</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(readingsPage.content)}">
+          <h3 class="empty-state-title">No vital readings found</h3>
+          <p class="empty-state-desc">Log a vital reading or adjust your filters to see historical readings.</p>
+          <button type="button" class="btn btn-primary btn-open-log-vital">Log vitals</button>
+        </div>
+
+        <div class="med-manage-list" th:unless="${#lists.isEmpty(readingsPage.content)}">
+          <article th:each="r : ${readingsPage.content}" class="med-manage-card">
+            <div class="med-manage-main">
+              <div class="med-name">
+                <span th:text="${r.typeLabel}">Blood pressure</span>:
+                <span th:text="${r.displayValue + ' ' + r.unit}">120/80 mmHg</span>
+              </div>
+              <div class="med-dosage-time">
+                <span th:text="${r.recordedAtFormatted}">Nov 25, 2026 10:00 AM</span>
+                <span>•</span>
+                <span class="med-tag" th:text="${r.memberName}">Self</span>
+              </div>
+              <div class="med-badges-row" th:if="${r.status != null}">
+                <span class="status-chip"
+                      th:classappend="${r.status == 'HIGH' ? 'high' : (r.status == 'ELEVATED' ? 'elevated' : (r.status == 'LOW' ? 'elevated' : 'normal'))}"
+                      th:text="${r.status}">NORMAL</span>
+              </div>
+            </div>
+
+            <div class="med-manage-actions">
+              <button type="button"
+                      class="btn btn-outline-danger btn-sm btn-delete-vital"
+                      th:attr="data-delete-url=@{'/app/vitals/' + ${r.id} + '/delete'},
+                               data-vital-label=${r.typeLabel + ' (' + r.displayValue + ' ' + r.unit + ')'}">
+                Delete
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="pagination-bar" th:if="${totalPages > 1}">
+          <div style="font-size: 0.85rem; color: var(--muted);">
+            Page <strong th:text="${currentPage + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+          </div>
+          <nav class="pagination-links" aria-label="Vitals pagination">
+            <a th:href="@{/app/vitals(memberId=${selectedMemberId}, type=${currentType}, startDate=${startDate}, endDate=${endDate}, page=${currentPage - 1})}"
+               class="page-link" th:classappend="${currentPage == 0} ? 'disabled' : ''">&larr; Previous</a>
+            <th:block th:each="p : ${#numbers.sequence(0, totalPages - 1)}">
+              <a th:if="${p >= currentPage - 2 && p <= currentPage + 2}"
+                 th:href="@{/app/vitals(memberId=${selectedMemberId}, type=${currentType}, startDate=${startDate}, endDate=${endDate}, page=${p})}"
+                 class="page-link" th:classappend="${p == currentPage} ? 'active' : ''"
+                 th:text="${p + 1}">1</a>
+            </th:block>
+            <a th:href="@{/app/vitals(memberId=${selectedMemberId}, type=${currentType}, startDate=${startDate}, endDate=${endDate}, page=${currentPage + 1})}"
+               class="page-link" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">Next &rarr;</a>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Log Vital Reading Modal -->
+      <div id="vital-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="vital-modal-title"
+           aria-hidden="true"
+           th:attr="data-open-on-load=${openVitalModal != null && openVitalModal},
+                    data-now-iso=${nowIso}">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="vital-modal-title" class="fc-modal-title">Log vital reading</h2>
+            <button type="button" class="fc-modal-close btn-close-vital-modal" aria-label="Close dialog">&times;</button>
+          </div>
+
+          <form id="vital-form"
+                th:object="${vitalForm}"
+                th:action="@{/app/vitals}"
+                method="post"
+                novalidate>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterType" th:value="${currentType}"/>
+            <input type="hidden" name="filterStartDate" th:value="${startDate}"/>
+            <input type="hidden" name="filterEndDate" th:value="${endDate}"/>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="vital-member" class="form-label">Family member</label>
+                <select id="vital-member"
+                        th:field="*{familyMemberId}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('familyMemberId')} ? 'is-invalid' : ''">
+                  <option value="">Self</option>
+                  <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.fullName}">Member Name</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('familyMemberId')}" th:errors="*{familyMemberId}">Member error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="vital-type" class="form-label">Vital type</label>
+                <select id="vital-type"
+                        th:field="*{type}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('type')} ? 'is-invalid' : ''"
+                        required>
+                  <option value="BP">Blood pressure (mmHg)</option>
+                  <option value="GLUCOSE">Glucose (mg/dL)</option>
+                  <option value="HEART_RATE">Heart rate (bpm)</option>
+                  <option value="SPO2">SpO2 (%)</option>
+                  <option value="WEIGHT">Weight (kg)</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Type error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="vital-value1" id="vital-value1-label" class="form-label">Systolic / Value (<span id="vital-unit-label">mmHg</span>)</label>
+                <input id="vital-value1"
+                       type="number"
+                       step="any"
+                       th:field="*{value1}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('value1')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('value1')}"
+                       required>
+                <span class="field-error" th:if="${#fields.hasErrors('value1')}" th:errors="*{value1}">Value error</span>
+              </div>
+
+              <div class="form-group" id="vital-value2-group">
+                <label for="vital-value2" class="form-label">Diastolic (mmHg)</label>
+                <input id="vital-value2"
+                       type="number"
+                       step="any"
+                       th:field="*{value2}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('value2')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('value2')}">
+                <span class="field-error" th:if="${#fields.hasErrors('value2')}" th:errors="*{value2}">Diastolic error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="vital-recorded-at" class="form-label">Recorded at</label>
+                <input id="vital-recorded-at"
+                       type="datetime-local"
+                       th:field="*{recordedAt}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('recordedAt')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('recordedAt')}, max=${nowIso}">
+                <span class="field-error" th:if="${#fields.hasErrors('recordedAt')}" th:errors="*{recordedAt}">RecordedAt error</span>
+              </div>
+            </div>
+
+            <div class="fc-modal-actions">
+              <button type="button" class="btn btn-secondary btn-close-vital-modal">Cancel</button>
+              <button type="submit" id="vital-submit-btn" class="btn btn-primary" data-loading-text="Saving...">Save reading</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Confirm Delete Vital Modal -->
+      <div id="vital-delete-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="vital-delete-title"
+           aria-hidden="true">
+        <div class="fc-modal-box fc-modal-box-sm">
+          <div class="fc-modal-header">
+            <h2 id="vital-delete-title" class="fc-modal-title">Delete vital reading?</h2>
+            <button type="button" class="fc-modal-close btn-close-vital-delete-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <p style="color: var(--text); margin: 0 0 12px 0;">
+            Are you sure you want to delete <strong id="vital-delete-name">this reading</strong>?
+          </p>
+          <form id="vital-delete-form" method="post" action="">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterType" th:value="${currentType}"/>
+            <input type="hidden" name="filterStartDate" th:value="${startDate}"/>
+            <input type="hidden" name="filterEndDate" th:value="${endDate}"/>
+            <div class="fc-modal-actions">
+              <button type="button" id="vital-delete-cancel-btn" class="btn btn-secondary btn-close-vital-delete-modal">Cancel</button>
+              <button type="submit" class="btn btn-danger" data-loading-text="Deleting...">Delete reading</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script th:src="@{/js/vitals.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>

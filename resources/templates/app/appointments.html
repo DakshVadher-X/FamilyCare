@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Appointments')}">
+  <title>Appointments | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Appointments', 'appointments', ~{::#app-appointments-body})}">
+    <div id="app-appointments-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Appointments Header">
+        <div>
+          <h1 class="app-page-title">Appointments</h1>
+          <p class="app-page-subtitle">Book, reschedule, complete, or cancel family doctor consultations.</p>
+        </div>
+
+        <button type="button" id="open-book-appt-btn" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Book visit</span>
+        </button>
+      </section>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Operation successful.</span>
+      </div>
+
+      <div th:if="${warningMessage != null}" class="app-alert app-alert-info" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span th:text="${warningMessage}">Conflict warning.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="app-tabs" aria-label="Appointment Status Tabs">
+        <a th:href="@{/app/appointments(tab='upcoming', memberId=${selectedMemberId})}"
+           class="app-tab-link"
+           th:classappend="${currentTab == 'upcoming'} ? 'active' : ''"
+           th:attr="aria-current=${currentTab == 'upcoming' ? 'page' : null}">Upcoming</a>
+        <a th:href="@{/app/appointments(tab='past', memberId=${selectedMemberId})}"
+           class="app-tab-link"
+           th:classappend="${currentTab == 'past'} ? 'active' : ''"
+           th:attr="aria-current=${currentTab == 'past' ? 'page' : null}">Past</a>
+        <a th:href="@{/app/appointments(tab='cancelled', memberId=${selectedMemberId})}"
+           class="app-tab-link"
+           th:classappend="${currentTab == 'cancelled'} ? 'active' : ''"
+           th:attr="aria-current=${currentTab == 'cancelled' ? 'page' : null}">Cancelled</a>
+      </nav>
+
+      <!-- Member Filter -->
+      <section class="dash-card filter-bar-card" aria-label="Filter Appointments">
+        <form th:action="@{/app/appointments}" method="get" class="filter-controls" role="search">
+          <input type="hidden" name="tab" th:value="${currentTab}"/>
+          <div class="filter-field">
+            <label for="appt-filter-member" class="form-label">Family member</label>
+            <select id="appt-filter-member" name="memberId" class="form-control">
+              <option value="" th:selected="${selectedMemberId == null}">All family</option>
+              <option th:each="m : ${members}"
+                      th:value="${m.id}"
+                      th:text="${m.fullName}"
+                      th:selected="${selectedMemberId != null && selectedMemberId == m.id}">Member Name</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Apply filter</button>
+            <a th:href="@{/app/appointments(tab=${currentTab})}" class="btn btn-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- Appointments List -->
+      <section class="dash-card" aria-label="Appointments List">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+            </svg>
+            <span th:text="${currentTab == 'upcoming' ? 'Upcoming visits' : (currentTab == 'past' ? 'Past visits' : 'Cancelled visits')}">Upcoming visits</span>
+          </h2>
+          <span class="dash-card-action" th:text="${appointmentsPage.totalElements + ' total'}">0 total</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(appointmentsPage.content)}">
+          <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+          </svg>
+          <h3 class="empty-state-title">No appointments in this view</h3>
+          <p class="empty-state-desc">Book a doctor visit or switch tabs to review past and cancelled appointments.</p>
+          <button type="button" class="btn btn-primary btn-open-book-appt">Book visit</button>
+        </div>
+
+        <div class="med-manage-list" th:unless="${#lists.isEmpty(appointmentsPage.content)}">
+          <article th:each="appt : ${appointmentsPage.content}" class="med-manage-card">
+            <div style="display: flex; align-items: flex-start; gap: 16px; flex: 1 1 280px;">
+              <div class="appt-date-badge">
+                <span class="appt-month" th:text="${appt.monthShort}">NOV</span>
+                <span class="appt-day" th:text="${appt.dayNumber}">25</span>
+              </div>
+              <div class="med-manage-main">
+                <div class="med-name" th:text="${appt.doctorName}">Dr. Sarah Jenkins</div>
+                <div class="med-dosage-time">
+                  <span th:text="${appt.specialty}">Cardiology</span>
+                  <span>•</span>
+                  <span th:text="${appt.dateFormatted + ' at ' + appt.timeFormatted}">Nov 25, 2026 at 10:00 AM</span>
+                  <span>•</span>
+                  <span class="med-tag" th:text="${appt.memberName}">Self</span>
+                </div>
+                <div class="med-badges-row">
+                  <span class="status-chip"
+                        th:classappend="${appt.status == 'COMPLETED' ? 'normal' : (appt.status == 'CANCELLED' ? 'high' : 'elevated')}"
+                        th:text="${appt.status}">SCHEDULED</span>
+                  <span class="med-tag low-stock" th:if="${appt.pastDue}">Past due</span>
+                </div>
+                <p th:if="${appt.notes != null && !#strings.isEmpty(appt.notes)}"
+                   th:text="${appt.notes}"
+                   style="font-size: 0.85rem; color: var(--muted); margin: 8px 0 0 0;">Notes</p>
+              </div>
+            </div>
+
+            <div class="med-manage-actions">
+              <button type="button"
+                      class="btn btn-secondary btn-sm btn-edit-appt"
+                      th:attr="data-appt-id=${appt.id},
+                               data-update-url=@{'/app/appointments/' + ${appt.id}},
+                               data-member-id=${appt.familyMemberId != null ? appt.familyMemberId : ''},
+                               data-doctor=${appt.doctorName},
+                               data-specialty=${appt.specialty == 'General medicine' ? '' : appt.specialty},
+                               data-datetime=${appt.dateTimeIso},
+                               data-notes=${appt.notes != null ? appt.notes : ''},
+                               data-status=${appt.status}">
+                Edit
+              </button>
+
+              <form th:if="${appt.status == 'SCHEDULED'}"
+                    th:action="@{'/app/appointments/' + ${appt.id} + '/complete'}"
+                    method="post"
+                    class="js-loading-form">
+                <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+                <input type="hidden" name="filterTab" th:value="${currentTab}"/>
+                <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Saving...">Mark completed</button>
+              </form>
+
+              <form th:if="${appt.status == 'SCHEDULED'}"
+                    th:action="@{'/app/appointments/' + ${appt.id} + '/cancel'}"
+                    method="post"
+                    class="js-loading-form">
+                <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+                <input type="hidden" name="filterTab" th:value="${currentTab}"/>
+                <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="Cancelling...">Cancel</button>
+              </form>
+
+              <button type="button"
+                      class="btn btn-outline-danger btn-sm btn-delete-appt"
+                      th:attr="data-delete-url=@{'/app/appointments/' + ${appt.id} + '/delete'},
+                               data-appt-label=${appt.doctorName + ' (' + appt.dateFormatted + ')'}">
+                Delete
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" th:if="${totalPages > 1}">
+          <div style="font-size: 0.85rem; color: var(--muted);">
+            Page <strong th:text="${currentPage + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+          </div>
+          <nav class="pagination-links" aria-label="Appointments pagination">
+            <a th:href="@{/app/appointments(tab=${currentTab}, memberId=${selectedMemberId}, page=${currentPage - 1})}"
+               class="page-link" th:classappend="${currentPage == 0} ? 'disabled' : ''">&larr; Previous</a>
+            <th:block th:each="p : ${#numbers.sequence(0, totalPages - 1)}">
+              <a th:if="${p >= currentPage - 2 && p <= currentPage + 2}"
+                 th:href="@{/app/appointments(tab=${currentTab}, memberId=${selectedMemberId}, page=${p})}"
+                 class="page-link" th:classappend="${p == currentPage} ? 'active' : ''"
+                 th:text="${p + 1}">1</a>
+            </th:block>
+            <a th:href="@{/app/appointments(tab=${currentTab}, memberId=${selectedMemberId}, page=${currentPage + 1})}"
+               class="page-link" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">Next &rarr;</a>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Book / Edit Appointment Modal -->
+      <div id="appointment-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="appointment-modal-title"
+           aria-hidden="true"
+           th:attr="data-open-on-load=${openAppointmentModal != null && openAppointmentModal},
+                    data-create-url=@{/app/appointments},
+                    data-default-dt=${defaultDateTimeIso},
+                    data-editing-id=${editingAppointmentId}">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="appointment-modal-title" class="fc-modal-title"
+                th:text="${editingAppointmentId != null ? 'Edit appointment' : 'Book appointment'}">Book appointment</h2>
+            <button type="button" class="fc-modal-close btn-close-appt-modal" aria-label="Close dialog">&times;</button>
+          </div>
+
+          <form id="appointment-form"
+                th:object="${appointmentForm}"
+                th:action="${editingAppointmentId != null} ? @{'/app/appointments/' + ${editingAppointmentId}} : @{/app/appointments}"
+                method="post"
+                novalidate>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterTab" th:value="${currentTab}"/>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="appt-member" class="form-label">Family member</label>
+                <select id="appt-member"
+                        th:field="*{familyMemberId}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('familyMemberId')} ? 'is-invalid' : ''">
+                  <option value="">Self</option>
+                  <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.fullName}">Member Name</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('familyMemberId')}" th:errors="*{familyMemberId}">Member error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="appt-status" class="form-label">Status</label>
+                <select id="appt-status"
+                        th:field="*{status}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('status')} ? 'is-invalid' : ''">
+                  <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}">SCHEDULED</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('status')}" th:errors="*{status}">Status error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="appt-doctor" class="form-label">Doctor name</label>
+                <input id="appt-doctor"
+                       type="text"
+                       th:field="*{doctorName}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('doctorName')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('doctorName')}"
+                       minlength="2"
+                       maxlength="100"
+                       required
+                       placeholder="e.g. Dr. Sarah Jenkins">
+                <span class="field-error" th:if="${#fields.hasErrors('doctorName')}" th:errors="*{doctorName}">Doctor error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="appt-specialty" class="form-label">Specialty (optional, max 60 chars)</label>
+                <input id="appt-specialty"
+                       type="text"
+                       th:field="*{specialty}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('specialty')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('specialty')}"
+                       maxlength="60"
+                       placeholder="e.g. Cardiology">
+                <span class="field-error" th:if="${#fields.hasErrors('specialty')}" th:errors="*{specialty}">Specialty error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="appt-datetime" class="form-label">Date and time</label>
+                <input id="appt-datetime"
+                       type="datetime-local"
+                       th:field="*{dateTime}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('dateTime')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('dateTime')}"
+                       required>
+                <span class="field-error" th:if="${#fields.hasErrors('dateTime')}" th:errors="*{dateTime}">DateTime error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="appt-notes" class="form-label">Notes (optional, max 500 characters)</label>
+                <textarea id="appt-notes"
+                          th:field="*{notes}"
+                          class="form-control"
+                          th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid' : ''"
+                          th:attr="aria-invalid=${#fields.hasErrors('notes')}"
+                          maxlength="500"
+                          placeholder="Questions to ask, lab orders, clinic location..."></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Notes error</span>
+              </div>
+            </div>
+
+            <div class="fc-modal-actions">
+              <button type="button" class="btn btn-secondary btn-close-appt-modal">Cancel</button>
+              <button type="submit" id="appt-submit-btn" class="btn btn-primary" data-loading-text="Saving...">Save appointment</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Confirm Delete Appointment Modal -->
+      <div id="appointment-delete-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="appt-delete-title"
+           aria-hidden="true">
+        <div class="fc-modal-box fc-modal-box-sm">
+          <div class="fc-modal-header">
+            <h2 id="appt-delete-title" class="fc-modal-title">Delete appointment?</h2>
+            <button type="button" class="fc-modal-close btn-close-appt-delete-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <p style="color: var(--text); margin: 0 0 12px 0;">
+            Are you sure you want to delete the appointment with <strong id="appt-delete-name">this doctor</strong>?
+          </p>
+          <form id="appointment-delete-form" method="post" action="">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterTab" th:value="${currentTab}"/>
+            <div class="fc-modal-actions">
+              <button type="button" id="appt-delete-cancel-btn" class="btn btn-secondary btn-close-appt-delete-modal">Cancel</button>
+              <button type="submit" class="btn btn-danger" data-loading-text="Deleting...">Delete appointment</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script th:src="@{/js/appointments.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>

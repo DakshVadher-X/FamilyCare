@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Head Fragment -->
+
+<head th:replace="~{fragments/head :: head('Your whole family\'s health, in one calm place')}"></head>
+
+<body>
+  <!-- Section 1: Skip Link + Sticky Navbar Fragment -->
+  <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+  <!-- Main Landmark -->
+  <main id="main-content">
+
+    <!-- ====================================================================
+         Section 2: Hero (class "section aurora", Two Columns)
+         ==================================================================== -->
+    <section class="section aurora" aria-labelledby="hero-heading">
+      <div class="container">
+        <div class="grid grid-2" style="align-items: center; gap: var(--space-48);">
+          <!-- Hero Left Column: Copy, Trust Badge & Actions -->
+          <div class="stack" style="gap: var(--space-24);">
+            <!-- Trust / Quality Highlight Pill -->
+            <div class="trust-badge-pill" aria-label="Healthcare Platform Accreditations">
+              <span class="trust-badge-dot" aria-hidden="true"></span>
+              <span class="trust-badge-text">Trusted by 12,000+ families &bull; HIPAA &amp; ABHA Compliant</span>
+            </div>
+
+            <h1 id="hero-heading">
+              Your whole family's health, <span class="highlight-text">in one calm place.</span>
+            </h1>
+
+            <p style="font-size: 1.125rem; line-height: 1.6; color: var(--muted); max-width: 540px;">
+              Keep medicines, appointments, health records and emergency alerts together, so everyone knows what's
+              happening and nobody misses a dose.
+            </p>
+
+            <div class="btn-holder" style="align-items: center;">
+              <a th:if="${familyPortalEnabled ?: false}" th:href="@{/register}" class="btn btn-primary btn-lg" id="hero-cta-btn">
+                <span>Create free account</span>
+                <svg class="icon-svg" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+              <a th:unless="${familyPortalEnabled ?: false}" th:href="@{/login}" class="btn btn-primary btn-lg">
+                <span>Sign in</span>
+                <svg class="icon-svg" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+              <a href="#how" class="btn btn-glass btn-lg">See how it works</a>
+            </div>
+
+            <!-- Two Store-Badge Placeholders in Tactile Button Holder -->
+            <div class="btn-holder" style="margin-top: var(--space-4);"
+              aria-label="Mobile apps">
+              <a href="#" class="btn btn-ghost store-badge-btn"
+                style="padding: var(--space-8) var(--space-16); border-radius: var(--radius-sm);">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  <line x1="5" y1="3" x2="19" y2="12"></line>
+                </svg>
+                <span>Get it on Google Play</span>
+              </a>
+
+              <a href="#" class="btn btn-ghost store-badge-btn"
+                style="padding: var(--space-8) var(--space-16); border-radius: var(--radius-sm);">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path
+                    d="M12 20.94c1.5 0 2.75 1.06 4 1.06 1.22 0 2.5-1.06 4-1.06 2.06 0 3.84 1.5 4.88 1.47-3.13-1.63-3.66-5.84-.75-7.72-1.34-2.03-3.47-3.34-5.69-3.34-1.84 0-3.38 1.06-4.5 1.06-1.16 0-2.88-1.06-4.62-1.06C5.97 11.35 2 14.59 2 20.12c0 3.44 1.34 6.88 3.09 9.38 1.25 1.78 2.75 3.75 4.69 3.69 1.84-.06 2.53-1.19 4.75-1.19 2.19 0 2.84 1.19 4.75 1.13 1.97-.06 3.25-1.75 4.47-3.53-1.41-.81-2.38-2.28-2.38-4 0-2.59 2.09-4.66 4.63-4.66.09 0 .19 0 .28.03-1.06-3.03-3.94-5.16-7.28-5.16z">
+                  </path>
+                </svg>
+                <span>Download on App Store</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Hero Right Column: Mock Interactive Dashboard with Live States -->
+          <div class="hero-mock-wrapper reveal">
+            <div class="card glass hero-mock-card" aria-label="Family health overview preview">
+              <!-- Active Family Member Profile Selector -->
+              <div class="care-profile-stack" role="tablist" aria-label="Select family member view">
+                <button type="button" class="profile-pill active" role="tab" aria-selected="true" data-profile="all">
+                  <span class="profile-avatar-mini" aria-hidden="true">A</span>
+                  <span>All (4)</span>
+                </button>
+                <button type="button" class="profile-pill" role="tab" aria-selected="false" data-profile="mom">
+                  <span class="profile-avatar-mini" style="background: #0284C7;" aria-hidden="true">M</span>
+                  <span>Mom (68)</span>
+                </button>
+                <button type="button" class="profile-pill" role="tab" aria-selected="false" data-profile="dad">
+                  <span class="profile-avatar-mini" style="background: #10B981;" aria-hidden="true">D</span>
+                  <span>Dad (72)</span>
+                </button>
+                <button type="button" class="profile-pill" role="tab" aria-selected="false" data-profile="sarah">
+                  <span class="profile-avatar-mini" style="background: #F59E0B;" aria-hidden="true">S</span>
+                  <span>Sarah (8)</span>
+                </button>
+              </div>
+
+              <!-- Top Header: Patient & Adherence Stat -->
+              <div class="row" style="justify-content: space-between; align-items: flex-start;">
+                <div class="stack" style="gap: 4px;">
+                  <span style="font-weight: 700; font-size: 1.125rem; color: var(--text);">Daily adherence</span>
+                  <span class="muted" style="font-size: 0.8125rem;">Family medication routine</span>
+                </div>
+                <div class="stat" style="align-items: flex-end;">
+                  <span class="stat-value" id="hero-adherence-val">92%</span>
+                  <span class="stat-label" id="hero-adherence-status">On track</span>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="progress" role="progressbar" aria-valuenow="92" aria-valuemin="0" aria-valuemax="100"
+                aria-label="92% medication adherence">
+                <div class="progress-bar" id="hero-adherence-bar" style="width: 92%;"></div>
+              </div>
+
+              <!-- Next Medicine Block with Interactive Quick-Check Action -->
+              <div class="card card-urgent" id="hero-med-block">
+                <div class="row" style="justify-content: space-between; align-items: center; gap: 8px;">
+                  <div class="row" style="gap: var(--space-12); align-items: center;">
+                    <div class="card-icon" style="width: 36px; height: 36px; border-radius: var(--radius-md);"
+                      aria-hidden="true">
+                      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+                        <path d="m8.5 8.5 7 7"></path>
+                      </svg>
+                    </div>
+                    <div class="stack" style="gap: 2px;">
+                      <span id="hero-med-name" style="font-weight: 700; font-size: 0.9375rem; color: var(--text);">Next: Metformin 500 mg &bull; 8:00 PM</span>
+                      <span id="hero-med-sub" class="muted" style="font-size: 0.75rem;">Mom's evening dose with meal</span>
+                    </div>
+                  </div>
+                  <button type="button" class="dose-action-btn" id="hero-dose-btn" aria-label="Mark dose as taken">
+                    <svg class="icon-svg" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span id="hero-dose-label">Take dose</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Row of Three Vitals with animated ECG Heartbeat Indicator -->
+              <div class="hero-vitals-row">
+                <!-- Vital 1: Blood pressure -->
+                <div class="hero-vital-item">
+                  <span class="muted" style="font-size: 0.75rem; font-weight: 600;">Blood pressure</span>
+                  <span style="font-size: 1rem; font-weight: 800; color: var(--text);">118/76</span>
+                  <span class="chip chip-success" style="align-self: flex-start;">Normal</span>
+                </div>
+
+                <!-- Vital 2: SpO2 -->
+                <div class="hero-vital-item">
+                  <span class="muted" style="font-size: 0.75rem; font-weight: 600;">SpO2 Oxygen</span>
+                  <span style="font-size: 1rem; font-weight: 800; color: var(--text);">98%</span>
+                  <span class="chip chip-success" style="align-self: flex-start;">Optimal</span>
+                </div>
+
+                <!-- Vital 3: Heart rate with ECG Pulse Wave -->
+                <div class="hero-vital-item">
+                  <div class="row" style="justify-content: space-between; align-items: center;">
+                    <span class="muted" style="font-size: 0.75rem; font-weight: 600;">Heart rate</span>
+                    <span class="trust-badge-dot" style="width: 6px; height: 6px;" aria-hidden="true"></span>
+                  </div>
+                  <span style="font-size: 1rem; font-weight: 800; color: var(--text);">72 <span style="font-size: 0.75rem; font-weight: 500; color: var(--muted);">BPM</span></span>
+                  <svg class="ecg-svg" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="ecg-path" d="M0,10 L30,10 L35,2 L40,18 L45,6 L50,14 L55,10 L100,10" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Card Glass: Mom took her morning dose with live pulse -->
+            <div class="card glass floating-dose-card" aria-label="Notification update">
+              <span class="chip-live" aria-hidden="true"></span>
+              <span style="font-size: 0.875rem; font-weight: 600; color: var(--text);">Mom took morning dose &bull; Just now</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 3: Features Bento Grid (id="features", 8 Cards)
+         ==================================================================== -->
+    <section class="section" id="features" aria-labelledby="features-heading">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8);">
+          <span class="bento-tag">Platform Features</span>
+          <h2 id="features-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Everything your family needs to stay on top of health
+          </h2>
+          <p class="muted" style="max-width: 600px; font-size: 1.0625rem; line-height: 1.6;">
+            A unified clinical operating system built for families, caregivers, and medical coordination.
+          </p>
+        </div>
+
+        <div class="grid grid-4">
+          <!-- Card 1: Family profiles -->
+          <div class="card card-interactive reveal" data-hue="teal">
+            <span class="bento-tag">Coordination</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Family
+              profiles</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Add every family member with blood type, allergies, conditions, and emergency contacts.
+            </p>
+          </div>
+
+          <!-- Card 2: Medicine reminders -->
+          <div class="card card-interactive reveal reveal-delay-1" data-hue="emerald">
+            <span class="bento-tag">Smart Alerts</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+                <path d="m8.5 8.5 7 7"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Medicine
+              reminders</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Multi-dose daily schedules, missed dose alarms, and refill warnings before stock runs out.
+            </p>
+          </div>
+
+          <!-- Card 3: Appointments -->
+          <div class="card card-interactive reveal reveal-delay-2" data-hue="sky">
+            <span class="bento-tag">Unified Calendar</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">
+              Appointments</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              One synchronized calendar for doctor visits, lab tests, and follow-ups with automatic reminders.
+            </p>
+          </div>
+
+          <!-- Card 4: Health vault -->
+          <div class="card card-interactive reveal reveal-delay-3" data-hue="indigo">
+            <span class="bento-tag">QR Passport</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Health
+              vault</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Store digital lab reports, prescriptions, and share critical history securely via QR passport.
+            </p>
+          </div>
+
+          <!-- Card 5: Vitals tracking -->
+          <div class="card card-interactive reveal" data-hue="amber">
+            <span class="bento-tag">Trend Analysis</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Vitals
+              tracking</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Log blood pressure, glucose, heart rate, and SpO2 with visual trend graphs and healthy range alerts.
+            </p>
+          </div>
+
+          <!-- Card 6: Emergency SOS -->
+          <div class="card card-interactive reveal reveal-delay-1" data-hue="rose">
+            <span class="bento-tag">Live GPS &amp; SMS</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="12 8 12 12 14 14"></polygon>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">
+              Emergency SOS</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              One press triggers a 5-second countdown and sends your live GPS coordinates to emergency contacts.
+            </p>
+          </div>
+
+          <!-- Card 7: Family chat -->
+          <div class="card card-interactive reveal reveal-delay-2" data-hue="sky">
+            <span class="bento-tag">Private Circle</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Family
+              chat</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Private messaging space for caregivers, doctors, and relatives with dose confirmation receipts.
+            </p>
+          </div>
+
+          <!-- Card 8: Prescription scanner -->
+          <div class="card card-interactive reveal reveal-delay-3" data-hue="indigo">
+            <span class="bento-tag">Smart OCR</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">
+              Prescription scanner</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Snap a photo of handwritten or printed prescriptions to auto-populate medicine names and dosages.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 4: How It Works (id="how", 3 Steps with Desktop Connecting Line)
+         ==================================================================== -->
+    <section class="section" id="how" aria-labelledby="how-heading"
+      style="background-color: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8); text-align: center; align-items: center;">
+          <span class="bento-tag">Effortless Setup</span>
+          <h2 id="how-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Set up in three simple steps
+          </h2>
+          <p class="muted" style="max-width: 540px; font-size: 1rem; line-height: 1.6;">
+            Get your household organized and connected in under two minutes.
+          </p>
+        </div>
+
+        <div class="steps-row">
+          <!-- Step 1 -->
+          <div class="step-item">
+            <div class="step-badge" aria-hidden="true">1</div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text);">Create your family</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Sign up, name your household, and create profiles for parents, children, or elderly dependents.
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-item">
+            <div class="step-badge" aria-hidden="true">2</div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text);">Add medicines &amp; records</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Input current prescriptions manually or scan doctor receipts to schedule daily reminder alerts.
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-item">
+            <div class="step-badge" aria-hidden="true">3</div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text);">Stay calm &amp; informed</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Receive push notifications, verify adherence, and access emergency medical passports anytime.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 5: Emergency SOS Safety Hub
+         ==================================================================== -->
+    <section class="section" aria-labelledby="emergency-heading">
+      <div class="container">
+        <div class="emergency-hub-card stack" style="gap: var(--space-24);">
+          <div class="row" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="row" style="gap: 12px; align-items: center;">
+              <span class="emergency-countdown-badge">
+                <svg class="icon-svg" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>5-Sec Safety Delay</span>
+              </span>
+              <span class="bento-tag" style="background: rgba(239, 68, 68, 0.15); color: #DC2626;">Offline Cellular SMS</span>
+            </div>
+            <span class="muted" style="font-size: 0.8125rem; font-weight: 600;">Emergency Safety Protocol</span>
+          </div>
+
+          <div class="grid grid-2" style="align-items: center; gap: var(--space-32);">
+            <div class="stack" style="gap: var(--space-16);">
+              <h2 id="emergency-heading" style="font-size: var(--h2-size); font-weight: 700; letter-spacing: -0.02em; color: var(--heading);">
+                Help reaches your family in seconds.
+              </h2>
+              <p style="font-size: 1.0625rem; line-height: 1.6; color: var(--text); opacity: 0.95;">
+                Press and hold SOS. After a 5-second countdown you can easily cancel, FamilyCare instantly sends an SMS with your live GPS location to your designated family contacts.
+              </p>
+              <div class="row" style="gap: 12px; flex-wrap: wrap;">
+                <a href="#how" class="btn btn-primary" style="background: #EF4444; border-color: #EF4444;">How SOS works</a>
+                <a href="#safety" class="btn btn-ghost" style="border: 1px solid var(--border);">Privacy &amp; Safety</a>
+              </div>
+            </div>
+
+            <!-- Emergency GPS Simulation Box -->
+            <div class="stack" style="gap: 12px;">
+              <div class="emergency-gps-preview">
+                <div class="row" style="gap: 8px; align-items: center;">
+                  <span class="trust-badge-dot" style="background: #EF4444; width: 8px; height: 8px;" aria-hidden="true"></span>
+                  <span>GPS DISPATCH: 19.0760&deg; N, 72.8777&deg; E</span>
+                </div>
+                <span class="chip chip-info" style="font-size: 0.6875rem;">LIVE COORD</span>
+              </div>
+              <div class="emergency-gps-preview">
+                <div class="row" style="gap: 8px; align-items: center;">
+                  <svg class="icon-svg" style="width: 14px; height: 14px; color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>SMS alert sent to: Dad, Sister &bull; Direct Map Link</span>
+                </div>
+                <span class="chip chip-success" style="font-size: 0.6875rem;">DELIVERED</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 6: Privacy (id="safety", 3 card glass cards + link)
+         ==================================================================== -->
+    <section class="section" id="safety" aria-labelledby="safety-heading">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8);">
+          <span class="bento-tag">Zero-Compromise Security</span>
+          <h2 id="safety-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Your family's data stays exclusively yours
+          </h2>
+          <p class="muted" style="max-width: 600px; font-size: 1.0625rem; line-height: 1.6;">
+            We operate under strict zero-knowledge access rules. Your health data is never sold or viewed without consent.
+          </p>
+        </div>
+
+        <div class="grid grid-3">
+          <!-- Card 1 -->
+          <div class="card glass reveal" data-hue="emerald">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">You own
+              your data</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Export a complete PDF/CSV archive or permanently delete your household records with one click anytime.
+            </p>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="card glass reveal reveal-delay-1" data-hue="sky">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <line x1="9" y1="12" x2="15" y2="12"></line>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Admins
+              cannot see health records</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Platform support staff inspect account access state only—never individual patient vitals, medications, or documents.
+            </p>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="card glass reveal reveal-delay-2" data-hue="indigo">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.1875rem; font-weight: 700; color: var(--text); margin-top: var(--space-12);">Immutable
+              audit trail</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.5; margin-top: var(--space-8);">
+              Every administrative interaction and data dispatch is cryptographically signed and recorded in our audit log.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <a th:href="@{/privacy}"
+            style="font-weight: 600; color: var(--primary); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+            <span>Read our complete privacy charter</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 7: Verified Family Testimonials (ui-ux-pro-max pattern)
+         ==================================================================== -->
+    <section class="section" aria-labelledby="testimonials-heading"
+      style="background-color: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8); text-align: center; align-items: center;">
+          <span class="bento-tag">Verified Stories</span>
+          <h2 id="testimonials-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Loved by families and professional caregivers
+          </h2>
+          <p class="muted" style="max-width: 580px; font-size: 1rem; line-height: 1.6;">
+            Real experiences from families coordinating chronic care, elderly parents, and child health.
+          </p>
+        </div>
+
+        <div class="testimonials-grid">
+          <!-- Story 1 -->
+          <div class="testimonial-card reveal">
+            <div>
+              <div class="testimonial-stars" aria-label="5 out of 5 stars">
+                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+              </div>
+              <p style="font-size: 0.9375rem; line-height: 1.6; color: var(--text); font-style: italic;">
+                &ldquo;Managing medication regimens for aging parents from another city used to keep me up at night. FamilyCare brought absolute peace of mind to our whole family.&rdquo;
+              </p>
+            </div>
+            <div class="testimonial-author">
+              <div class="author-avatar" aria-hidden="true">RS</div>
+              <div class="author-meta">
+                <span class="author-name">Dr. Radhika Sharma</span>
+                <span class="author-role">Geriatric Care Specialist &bull; Daughter</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Story 2 -->
+          <div class="testimonial-card reveal reveal-delay-1">
+            <div>
+              <div class="testimonial-stars" aria-label="5 out of 5 stars">
+                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+              </div>
+              <p style="font-size: 0.9375rem; line-height: 1.6; color: var(--text); font-style: italic;">
+                &ldquo;The prescription scanner saved us so much time. Having our kids' allergy history and parents' vitals in one clean app without advertisements is priceless.&rdquo;
+              </p>
+            </div>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background: linear-gradient(135deg, #0284C7 0%, #0D9488 100%);" aria-hidden="true">AV</div>
+              <div class="author-meta">
+                <span class="author-name">Amit &amp; Sunita Verma</span>
+                <span class="author-role">Parents of 2 &bull; Family Admins</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Story 3 -->
+          <div class="testimonial-card reveal reveal-delay-2">
+            <div>
+              <div class="testimonial-stars" aria-label="5 out of 5 stars">
+                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+              </div>
+              <p style="font-size: 0.9375rem; line-height: 1.6; color: var(--text); font-style: italic;">
+                &ldquo;Senior mode is brilliant. My father-in-law can easily see his evening insulin dosage and mark it complete without squinting or getting confused.&rdquo;
+              </p>
+            </div>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);" aria-hidden="true">KD</div>
+              <div class="author-meta">
+                <span class="author-name">Kavita Deshmukh</span>
+                <span class="author-role">Household Lead for 5</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 8: Who It's For (3 Cards: Family admin, Family member, Caregiver)
+         ==================================================================== -->
+    <section class="section" aria-labelledby="roles-heading">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8);">
+          <span class="bento-tag">Designed For You</span>
+          <h2 id="roles-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Tailored roles for everyone in the circle of care
+          </h2>
+        </div>
+
+        <div class="grid grid-3">
+          <!-- Card 1: Family admin -->
+          <div class="card role-card reveal" data-hue="teal">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text);">Family admin</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Manages the household, invites family members and doctors, oversees overall care budgets and emergency contacts.
+            </p>
+          </div>
+
+          <!-- Card 2: Family member -->
+          <div class="card role-card reveal reveal-delay-1" data-hue="sky">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text);">Family member</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Tracks their personal medicines and vitals, confirms daily doses, and accesses health passports whenever traveling.
+            </p>
+          </div>
+
+          <!-- Card 3: Caregiver -->
+          <div class="card role-card reveal reveal-delay-2" data-hue="emerald">
+            <div class="card-icon" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M12 8v8"></path>
+                <path d="M8 12h8"></path>
+              </svg>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text);">Caregiver</h3>
+            <p class="muted" style="font-size: 0.9375rem; line-height: 1.6;">
+              Monitors dependent relatives, receives missed dosage notices, coordinates clinic visits, and joins care discussions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 9: FAQ (id="faq", 6 Items, Accessible Accordion)
+         ==================================================================== -->
+    <section class="section" id="faq" aria-labelledby="faq-heading"
+      style="background-color: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+      <div class="container stack" style="gap: var(--space-48);">
+        <div class="stack" style="gap: var(--space-8); text-align: center; align-items: center;">
+          <span class="bento-tag">Answers &amp; Guidance</span>
+          <h2 id="faq-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em;">
+            Frequently asked questions
+          </h2>
+          <p class="muted" style="max-width: 540px; font-size: 1rem; line-height: 1.6;">
+            Everything you need to know about our privacy, features, and pricing.
+          </p>
+        </div>
+
+        <div class="faq-accordion">
+          <!-- Item 1 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-1" aria-expanded="false" aria-controls="faq-panel-1">
+              <span>Is FamilyCare free to use?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-1" class="faq-panel" role="region" aria-labelledby="faq-btn-1" hidden>
+              Yes. Core household features—family profiles, medicine reminders, vitals tracking, and emergency SOS—are
+              completely free for families.
+            </div>
+          </div>
+
+          <!-- Item 2 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-2" aria-expanded="false" aria-controls="faq-panel-2">
+              <span>Can I add elderly parents who don't use a smartphone?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-2" class="faq-panel" role="region" aria-labelledby="faq-btn-2" hidden>
+              Yes. A family admin or caregiver can create dependent profiles for relatives, logging and viewing their medicines, appointments, and vitals on their behalf.
+            </div>
+          </div>
+
+          <!-- Item 3 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-3" aria-expanded="false" aria-controls="faq-panel-3">
+              <span>Who can access our family's health records?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-3" class="faq-panel" role="region" aria-labelledby="faq-btn-3" hidden>
+              Strictly the members you invite to your household. Platform staff cannot view medical documents, prescriptions, or vitals.
+            </div>
+          </div>
+
+          <!-- Item 4 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-4" aria-expanded="false" aria-controls="faq-panel-4">
+              <span>Does Emergency SOS function without active internet data?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-4" class="faq-panel" role="region" aria-labelledby="faq-btn-4" hidden>
+              Yes. Emergency SOS dispatches SMS text alerts containing your coordinates through cellular signals, which do not rely on 4G/5G data connections.
+            </div>
+          </div>
+
+          <!-- Item 5 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-5" aria-expanded="false" aria-controls="faq-panel-5">
+              <span>Which languages and accessibility modes are supported?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-5" class="faq-panel" role="region" aria-labelledby="faq-btn-5" hidden>
+              FamilyCare provides English, Hindi, and Gujarati language support, alongside an instant Senior Mode toggle that increases typography scale and contrast.
+            </div>
+          </div>
+
+          <!-- Item 6 -->
+          <div class="card faq-card">
+            <button type="button" class="faq-trigger" id="faq-btn-6" aria-expanded="false" aria-controls="faq-panel-6">
+              <span>Can I permanently export or delete our data?</span>
+              <svg class="icon-svg faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="faq-panel-6" class="faq-panel" role="region" aria-labelledby="faq-btn-6" hidden>
+              Yes. You own your data completely. You can export a full copy of your history or permanently delete your account directly inside settings.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 10: Final Call to Action (Glass card centered)
+         ==================================================================== -->
+    <section class="section" aria-labelledby="cta-heading">
+      <div class="container">
+        <div class="card glass stack"
+          style="text-align: center; align-items: center; padding: var(--space-48) var(--space-24); gap: var(--space-24);">
+          <span class="bento-tag">Start Today</span>
+          <h2 id="cta-heading" style="color: var(--text); font-weight: 700; letter-spacing: -0.02em; max-width: 600px;">
+            Start looking after your family together
+          </h2>
+          <p class="muted" style="max-width: 540px; font-size: 1.0625rem; line-height: 1.6;">
+            Join thousands of families coordinating medication routines, vitals, and emergency safety in one calm place.
+          </p>
+          <div class="btn-holder" style="justify-content: center;">
+            <a th:if="${familyPortalEnabled ?: false}" th:href="@{/register}" class="btn btn-primary btn-lg">Create free account</a>
+            <a th:unless="${familyPortalEnabled ?: false}" th:href="@{/login}" class="btn btn-primary btn-lg">Sign in</a>
+            <a th:if="${familyPortalEnabled ?: false}" th:href="@{/login}" class="btn btn-secondary btn-lg">Log in</a>
+          </div>
+          <p class="muted" style="font-size: 0.8125rem;">No credit card required &bull; Free family tier &bull; End-to-end encrypted</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Section 11: Footer Fragment -->
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <!-- Interactive Mock UI Script (Hero Dose Toggle & Profile Switching) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // 1. Hero Dose Interactive Button
+      var doseBtn = document.getElementById('hero-dose-btn');
+      var adherenceVal = document.getElementById('hero-adherence-val');
+      var adherenceBar = document.getElementById('hero-adherence-bar');
+      var adherenceStatus = document.getElementById('hero-adherence-status');
+      var medName = document.getElementById('hero-med-name');
+      var medSub = document.getElementById('hero-med-sub');
+
+      if (doseBtn) {
+        doseBtn.addEventListener('click', function () {
+          var isTaken = doseBtn.classList.contains('is-taken');
+          if (!isTaken) {
+            doseBtn.classList.add('is-taken');
+            doseBtn.innerHTML = '<svg class="icon-svg" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span>Taken!</span>';
+            if (adherenceVal) adherenceVal.textContent = '100%';
+            if (adherenceBar) adherenceBar.style.width = '100%';
+            if (adherenceStatus) adherenceStatus.textContent = 'Complete';
+            if (medSub) medSub.textContent = 'Dose recorded at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            if (window.FCAlert && typeof window.FCAlert.toast === 'function') {
+              window.FCAlert.toast('Metformin 500 mg recorded for Mom', 'success', 'Dose Recorded');
+            }
+          } else {
+            doseBtn.classList.remove('is-taken');
+            doseBtn.innerHTML = '<svg class="icon-svg" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span>Take dose</span>';
+            if (adherenceVal) adherenceVal.textContent = '92%';
+            if (adherenceBar) adherenceBar.style.width = '92%';
+            if (adherenceStatus) adherenceStatus.textContent = 'On track';
+            if (medSub) medSub.textContent = "Mom's evening dose with meal";
+            if (window.FCAlert && typeof window.FCAlert.toast === 'function') {
+              window.FCAlert.toast('Evening dose reset to scheduled preview', 'info', 'Preview Reset');
+            }
+          }
+        });
+      }
+
+      // 2. Profile Pill Tabs
+      var profilePills = document.querySelectorAll('.profile-pill');
+      profilePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          profilePills.forEach(function (p) {
+            p.classList.remove('active');
+            p.setAttribute('aria-selected', 'false');
+          });
+          pill.classList.add('active');
+          pill.setAttribute('aria-selected', 'true');
+        });
+      });
+
+      // 2b. Mobile App Store Badge Previews
+      document.querySelectorAll('.store-badge-btn').forEach(function (badge) {
+        badge.addEventListener('click', function (e) {
+          if (badge.getAttribute('href') === '#') {
+            e.preventDefault();
+            if (window.FCAlert && typeof window.FCAlert.info === 'function') {
+              window.FCAlert.info('Mobile App Preview', 'iOS and Android FamilyCare companion apps connect via /api/v1 — coming soon to app stores.');
+            }
+          }
+        });
+      });
+
+      // 3. Accessible FAQ Accordion
+      var triggers = document.querySelectorAll('.faq-trigger');
+      triggers.forEach(function (btn, index) {
+        btn.addEventListener('click', function () {
+          var isExpanded = btn.getAttribute('aria-expanded') === 'true';
+          var targetId = btn.getAttribute('aria-controls');
+          var panel = document.getElementById(targetId);
+
+          triggers.forEach(function (otherBtn) {
+            otherBtn.setAttribute('aria-expanded', 'false');
+            var otherId = otherBtn.getAttribute('aria-controls');
+            var otherPanel = document.getElementById(otherId);
+            if (otherPanel) otherPanel.setAttribute('hidden', '');
+          });
+
+          if (!isExpanded && panel) {
+            btn.setAttribute('aria-expanded', 'true');
+            panel.removeAttribute('hidden');
+          }
+        });
+
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            var next = triggers[(index + 1) % triggers.length];
+            if (next) next.focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            var prev = triggers[(index - 1 + triggers.length) % triggers.length];
+            if (prev) prev.focus();
+          }
+        });
+      });
+    });
+  </script>
+
+  <!-- Load theme.js with defer at the end of index.html -->
+  <script defer th:src="@{/js/theme.js}"></script>
+</body>
+
+</html>

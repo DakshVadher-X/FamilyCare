@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Health Records')}">
+  <title>Health Records | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Health Records', 'records', ~{::#app-records-body})}">
+    <div id="app-records-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Health Records Header">
+        <div>
+          <h1 class="app-page-title">Health records</h1>
+          <p class="app-page-subtitle">Store prescriptions, lab results, vaccination cards, and clinical reports privately.</p>
+        </div>
+
+        <button type="button" id="open-add-record-btn" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Add record</span>
+        </button>
+      </section>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Operation successful.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <section class="dash-card filter-bar-card" aria-label="Filter Health Records">
+        <form th:action="@{/app/records}" method="get" class="filter-controls" role="search">
+          <div class="filter-field">
+            <label for="rec-filter-query" class="form-label">Search title</label>
+            <input id="rec-filter-query"
+                   type="search"
+                   name="q"
+                   th:value="${query}"
+                   class="form-control"
+                   placeholder="Search by title...">
+          </div>
+
+          <div class="filter-field">
+            <label for="rec-filter-member" class="form-label">Family member</label>
+            <select id="rec-filter-member" name="memberId" class="form-control">
+              <option value="" th:selected="${selectedMemberId == null}">All family</option>
+              <option th:each="m : ${members}"
+                      th:value="${m.id}"
+                      th:text="${m.fullName}"
+                      th:selected="${selectedMemberId != null && selectedMemberId == m.id}">Member</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="rec-filter-type" class="form-label">Record type</label>
+            <select id="rec-filter-type" name="type" class="form-control">
+              <option value="ALL" th:selected="${currentType == 'ALL'}">All types</option>
+              <option th:each="rt : ${recordTypes}"
+                      th:value="${rt}"
+                      th:text="${rt}"
+                      th:selected="${currentType == rt}">LAB_REPORT</option>
+            </select>
+          </div>
+
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+            <a th:href="@{/app/records}" class="btn btn-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- Records List Card -->
+      <section class="dash-card" aria-label="Health Records List">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <span>Documents &amp; notes</span>
+          </h2>
+          <span class="dash-card-action" th:text="${recordsPage.totalElements + ' total'}">0 total</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(recordsPage.content)}">
+          <h3 class="empty-state-title">No health records yet</h3>
+          <p class="empty-state-desc">Upload PDFs, lab report images, prescriptions, or clinical summaries safely.</p>
+          <button type="button" class="btn btn-primary btn-open-add-record">Add record</button>
+        </div>
+
+        <div class="med-manage-list" th:unless="${#lists.isEmpty(recordsPage.content)}">
+          <article th:each="rec : ${recordsPage.content}" class="med-manage-card">
+            <div class="med-manage-main">
+              <div class="med-name" th:text="${rec.title}">Annual Blood Panel</div>
+              <div class="med-dosage-time">
+                <span th:text="${rec.recordDateFormatted}">Nov 25, 2026</span>
+                <span th:if="${rec.facility != null && !#strings.isEmpty(rec.facility)}">•</span>
+                <span th:if="${rec.facility != null && !#strings.isEmpty(rec.facility)}" th:text="${rec.facility}">City Lab</span>
+                <span>•</span>
+                <span class="med-tag" th:text="${rec.memberName}">Self</span>
+              </div>
+              <div class="med-badges-row">
+                <span class="med-tag status-active" th:text="${rec.typeLabel}">Lab report</span>
+                <span class="med-tag" th:if="${rec.hasFile}" th:text="${rec.fileName + (rec.fileSizeFormatted != '' ? ' (' + rec.fileSizeFormatted + ')' : '')}">report.pdf</span>
+              </div>
+              <p th:if="${rec.notes != null && !#strings.isEmpty(rec.notes)}"
+                 th:text="${rec.notes}"
+                 style="font-size: 0.85rem; color: var(--muted); margin: 8px 0 0 0;">Notes</p>
+            </div>
+
+            <div class="med-manage-actions">
+              <a th:if="${rec.hasFile}"
+                 th:href="@{'/app/records/' + ${rec.id} + '/file'}"
+                 class="btn btn-primary btn-sm">Download</a>
+
+              <button type="button"
+                      class="btn btn-secondary btn-sm btn-edit-record"
+                      th:attr="data-record-id=${rec.id},
+                               data-update-url=@{'/app/records/' + ${rec.id}},
+                               data-member-id=${rec.familyMemberId != null ? rec.familyMemberId : ''},
+                               data-title=${rec.title},
+                               data-type=${rec.type},
+                               data-date=${rec.recordDateIso},
+                               data-facility=${rec.facility != null ? rec.facility : ''},
+                               data-notes=${rec.notes != null ? rec.notes : ''}">
+                Edit
+              </button>
+
+              <button type="button"
+                      class="btn btn-outline-danger btn-sm btn-delete-record"
+                      th:attr="data-delete-url=@{'/app/records/' + ${rec.id} + '/delete'},
+                               data-record-title=${rec.title}">
+                Delete
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="pagination-bar" th:if="${totalPages > 1}">
+          <div style="font-size: 0.85rem; color: var(--muted);">
+            Page <strong th:text="${currentPage + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+          </div>
+          <nav class="pagination-links" aria-label="Records pagination">
+            <a th:href="@{/app/records(memberId=${selectedMemberId}, type=${currentType}, q=${query}, page=${currentPage - 1})}"
+               class="page-link" th:classappend="${currentPage == 0} ? 'disabled' : ''">&larr; Previous</a>
+            <th:block th:each="p : ${#numbers.sequence(0, totalPages - 1)}">
+              <a th:if="${p >= currentPage - 2 && p <= currentPage + 2}"
+                 th:href="@{/app/records(memberId=${selectedMemberId}, type=${currentType}, q=${query}, page=${p})}"
+                 class="page-link" th:classappend="${p == currentPage} ? 'active' : ''"
+                 th:text="${p + 1}">1</a>
+            </th:block>
+            <a th:href="@{/app/records(memberId=${selectedMemberId}, type=${currentType}, q=${query}, page=${currentPage + 1})}"
+               class="page-link" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">Next &rarr;</a>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Add / Edit Health Record Modal -->
+      <div id="record-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="record-modal-title"
+           aria-hidden="true"
+           th:attr="data-open-on-load=${openRecordModal != null && openRecordModal},
+                    data-create-url=@{/app/records},
+                    data-today-iso=${todayIso},
+                    data-editing-id=${editingRecordId}">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="record-modal-title" class="fc-modal-title"
+                th:text="${editingRecordId != null ? 'Edit health record' : 'Add health record'}">Add health record</h2>
+            <button type="button" class="fc-modal-close btn-close-record-modal" aria-label="Close dialog">&times;</button>
+          </div>
+
+          <form id="record-form"
+                th:object="${recordForm}"
+                th:action="${editingRecordId != null} ? @{'/app/records/' + ${editingRecordId}} : @{/app/records}"
+                method="post"
+                enctype="multipart/form-data"
+                novalidate>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterType" th:value="${currentType}"/>
+            <input type="hidden" name="filterQuery" th:value="${query}"/>
+
+            <div class="form-grid">
+              <div class="form-group form-group-full">
+                <label for="rec-title" class="form-label">Record title</label>
+                <input id="rec-title"
+                       type="text"
+                       th:field="*{title}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('title')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('title')}"
+                       minlength="2"
+                       maxlength="120"
+                       required
+                       placeholder="e.g. Complete Blood Count Lab Report">
+                <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Title error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="rec-member" class="form-label">Family member</label>
+                <select id="rec-member"
+                        th:field="*{familyMemberId}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('familyMemberId')} ? 'is-invalid' : ''">
+                  <option value="">Self</option>
+                  <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.fullName}">Member</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('familyMemberId')}" th:errors="*{familyMemberId}">Member error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="rec-type" class="form-label">Record type</label>
+                <select id="rec-type"
+                        th:field="*{type}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('type')} ? 'is-invalid' : ''"
+                        required>
+                  <option th:each="rt : ${recordTypes}" th:value="${rt}" th:text="${rt}">LAB_REPORT</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Type error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="rec-date" class="form-label">Record date</label>
+                <input id="rec-date"
+                       type="date"
+                       th:field="*{recordDate}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('recordDate')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('recordDate')}, max=${todayIso}"
+                       required>
+                <span class="field-error" th:if="${#fields.hasErrors('recordDate')}" th:errors="*{recordDate}">Date error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="rec-facility" class="form-label">Facility / Clinic (optional)</label>
+                <input id="rec-facility"
+                       type="text"
+                       th:field="*{facility}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('facility')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('facility')}"
+                       maxlength="100"
+                       placeholder="e.g. City General Lab">
+                <span class="field-error" th:if="${#fields.hasErrors('facility')}" th:errors="*{facility}">Facility error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="rec-notes" class="form-label">Notes (optional, max 1000 chars)</label>
+                <textarea id="rec-notes"
+                          th:field="*{notes}"
+                          class="form-control"
+                          th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid' : ''"
+                          th:attr="aria-invalid=${#fields.hasErrors('notes')}"
+                          maxlength="1000"
+                          placeholder="Key results, follow-up instructions..."></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Notes error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="rec-file" class="form-label">Attachment (optional: PDF, JPG, or PNG, max 5 MB)</label>
+                <input id="rec-file"
+                       type="file"
+                       name="file"
+                       class="form-control"
+                       accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+                <span class="field-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">File error</span>
+              </div>
+            </div>
+
+            <div class="fc-modal-actions">
+              <button type="button" class="btn btn-secondary btn-close-record-modal">Cancel</button>
+              <button type="submit" id="record-submit-btn" class="btn btn-primary" data-loading-text="Saving...">Save record</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Confirm Delete Record Modal -->
+      <div id="record-delete-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="record-delete-title"
+           aria-hidden="true">
+        <div class="fc-modal-box fc-modal-box-sm">
+          <div class="fc-modal-header">
+            <h2 id="record-delete-title" class="fc-modal-title">Delete health record?</h2>
+            <button type="button" class="fc-modal-close btn-close-rec-delete-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <p style="color: var(--text); margin: 0 0 12px 0;">
+            Are you sure you want to permanently delete <strong id="record-delete-name">this record</strong> and any attached document?
+          </p>
+          <form id="record-delete-form" method="post" action="">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <input type="hidden" name="filterMemberId" th:value="${selectedMemberId}"/>
+            <input type="hidden" name="filterType" th:value="${currentType}"/>
+            <input type="hidden" name="filterQuery" th:value="${query}"/>
+            <div class="fc-modal-actions">
+              <button type="button" id="record-delete-cancel-btn" class="btn btn-secondary btn-close-rec-delete-modal">Cancel</button>
+              <button type="submit" class="btn btn-danger" data-loading-text="Deleting...">Delete record</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script th:src="@{/js/records.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Support')}">
+  <title>Support | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Support', 'support', ~{::#support-page-body})}">
+    <div id="support-page-body">
+
+      <div class="app-page-header">
+        <div>
+          <h1 class="app-page-title">Help &amp; Support</h1>
+          <p class="app-page-subtitle">Submit help requests and track staff replies across your tickets.</p>
+        </div>
+        <button type="button"
+                id="open-new-ticket-btn"
+                class="btn btn-primary"
+                th:disabled="${remainingToday <= 0}">
+          + New support ticket
+        </button>
+      </div>
+
+      <div class="vital-disclaimer-box">
+        <span th:text="${'Daily limit: ' + remainingToday + ' of ' + maxPerDay + ' new tickets remaining today.'}">Daily limit: 5 of 5 remaining today.</span>
+      </div>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Ticket created.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Filter Tabs -->
+      <nav class="app-tabs" aria-label="Ticket Status Filter">
+        <a th:href="@{/app/support(status='ALL')}" class="app-tab-link" th:classappend="${currentStatus == 'ALL'} ? 'active' : ''">All</a>
+        <a th:each="st : ${statuses}"
+           th:href="@{/app/support(status=${st})}"
+           class="app-tab-link"
+           th:classappend="${currentStatus == st} ? 'active' : ''"
+           th:text="${st}">OPEN</a>
+      </nav>
+
+      <!-- Tickets List -->
+      <section class="dash-card" aria-label="Your Support Tickets">
+        <div class="dash-card-header">
+          <h2 class="dash-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>Your tickets</span>
+          </h2>
+          <span class="dash-card-action" th:text="${ticketsPage.totalElements + ' total'}">0 total</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(ticketsPage.content)}">
+          <h3 class="empty-state-title">No support tickets yet</h3>
+          <p class="empty-state-desc">Need assistance with medicines, appointments, or your account? Open a ticket above.</p>
+          <button type="button" class="btn btn-primary btn-open-new-ticket" th:disabled="${remainingToday <= 0}">New ticket</button>
+        </div>
+
+        <div class="med-manage-list" th:unless="${#lists.isEmpty(ticketsPage.content)}">
+          <article th:each="t : ${ticketsPage.content}" class="med-manage-card">
+            <div class="med-manage-main">
+              <div class="med-name" th:text="${t.subject}">Ticket subject</div>
+              <div class="med-dosage-time">
+                <span th:text="${'#' + t.id}">#1</span>
+                <span>•</span>
+                <span th:text="${t.category}">ACCOUNT</span>
+                <span>•</span>
+                <span th:text="${t.createdAtFormatted}">Nov 25, 2026</span>
+              </div>
+              <div class="med-badges-row">
+                <span class="status-chip"
+                      th:classappend="${t.status == 'RESOLVED' ? 'normal' : (t.status == 'IN_PROGRESS' ? 'elevated' : 'high')}"
+                      th:text="${t.status}">OPEN</span>
+                <span class="med-tag" th:text="${'Priority: ' + t.priority}">Priority: MEDIUM</span>
+              </div>
+            </div>
+            <div class="med-manage-actions">
+              <a th:href="@{'/app/support/' + ${t.id}}" class="btn btn-primary btn-sm">Open thread</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" th:if="${totalPages > 1}">
+          <span style="font-size: 0.85rem; color: var(--muted);"
+                th:text="${'Page ' + (currentPage + 1) + ' of ' + totalPages}">Page 1 of 1</span>
+          <div class="pagination-links">
+            <a th:href="@{/app/support(status=${currentStatus}, page=${currentPage - 1})}"
+               class="page-link" th:classappend="${currentPage == 0} ? 'disabled' : ''">&larr; Prev</a>
+            <th:block th:each="p : ${#numbers.sequence(0, totalPages - 1)}">
+              <a th:href="@{/app/support(status=${currentStatus}, page=${p})}"
+                 class="page-link" th:classappend="${p == currentPage} ? 'active' : ''"
+                 th:text="${p + 1}">1</a>
+            </th:block>
+            <a th:href="@{/app/support(status=${currentStatus}, page=${currentPage + 1})}"
+               class="page-link" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">Next &rarr;</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- New Support Ticket Modal -->
+      <div id="ticket-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="ticket-modal-title"
+           aria-hidden="true"
+           th:attr="data-open-on-load=${openTicketModal == true}">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="ticket-modal-title" class="fc-modal-title">New support ticket</h2>
+            <button type="button" class="fc-modal-close btn-close-ticket-modal" aria-label="Close dialog">&times;</button>
+          </div>
+
+          <form id="ticket-form" th:action="@{/app/support}" th:object="${ticketForm}" method="post" novalidate>
+            <div class="form-grid">
+              <div class="form-group form-group-full">
+                <label for="ticket-subject" class="form-label">Subject (5-120 characters)</label>
+                <input id="ticket-subject"
+                       type="text"
+                       th:field="*{subject}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('subject')} ? 'is-invalid' : ''"
+                       minlength="5"
+                       maxlength="120"
+                       required
+                       placeholder="Briefly describe the issue">
+                <span class="field-error" th:if="${#fields.hasErrors('subject')}" th:errors="*{subject}">Subject error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="ticket-category" class="form-label">Category</label>
+                <select id="ticket-category"
+                        th:field="*{category}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('category')} ? 'is-invalid' : ''">
+                  <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}">OTHER</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">Category error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="ticket-priority" class="form-label">Priority</label>
+                <select id="ticket-priority"
+                        th:field="*{priority}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('priority')} ? 'is-invalid' : ''">
+                  <option th:each="pr : ${priorities}" th:value="${pr}" th:text="${pr}">MEDIUM</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}">Priority error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="ticket-message" class="form-label">Message (max 2000 characters)</label>
+                <textarea id="ticket-message"
+                          th:field="*{message}"
+                          class="form-control"
+                          th:classappend="${#fields.hasErrors('message')} ? 'is-invalid' : ''"
+                          maxlength="2000"
+                          required
+                          placeholder="Share helpful details (please avoid passwords or secrets)"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('message')}" th:errors="*{message}">Message error</span>
+              </div>
+            </div>
+
+            <div class="fc-modal-actions">
+              <button type="button" class="btn btn-secondary btn-close-ticket-modal">Cancel</button>
+              <button type="submit" class="btn btn-primary" data-loading-text="Submitting...">Submit ticket</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script th:src="@{/js/support.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>

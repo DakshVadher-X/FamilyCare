@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Settings')}">
+  <title>Settings | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Settings', 'settings', ~{::#settings-page-body})}">
+    <div id="settings-page-body">
+
+      <div class="app-page-header">
+        <div>
+          <h1 class="app-page-title">Account Settings</h1>
+          <p class="app-page-subtitle">Manage your profile, password, connected sign-in methods, data export, and account deletion.</p>
+        </div>
+      </div>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Saved.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">Error.</span>
+      </div>
+
+      <div class="dash-grid">
+        <!-- 1. Profile -->
+        <section class="dash-card col-6" aria-label="Profile Settings">
+          <div class="dash-card-header">
+            <h2 class="dash-card-title">Profile details</h2>
+          </div>
+          <form th:action="@{/app/settings/profile}" th:object="${profileForm}" method="post" class="js-settings-form" novalidate>
+            <div class="form-grid">
+              <div class="form-group form-group-full">
+                <label for="settings-email" class="form-label">Email address (read-only)</label>
+                <input id="settings-email" type="email" class="form-control" th:value="${accountEmail}" readonly disabled>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="settings-fullname" class="form-label">Full name</label>
+                <input id="settings-fullname"
+                       type="text"
+                       th:field="*{fullName}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
+                       minlength="2"
+                       maxlength="100"
+                       required>
+                <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Full name error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="settings-phone" class="form-label">Phone number (optional)</label>
+                <input id="settings-phone"
+                       type="tel"
+                       th:field="*{phoneNumber}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('phoneNumber')} ? 'is-invalid' : ''"
+                       placeholder="e.g. +15551234567">
+                <span class="field-error" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}">Phone error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="settings-blood" class="form-label">Blood group</label>
+                <select id="settings-blood"
+                        th:field="*{bloodGroup}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('bloodGroup')} ? 'is-invalid' : ''">
+                  <option th:each="bg : ${bloodGroups}" th:value="${bg}" th:text="${bg}">Unknown</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('bloodGroup')}" th:errors="*{bloodGroup}">Blood group error</span>
+              </div>
+            </div>
+
+            <div style="margin-top: var(--space-16); display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn btn-primary" data-loading-text="Saving...">Save profile</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. Change Password / Google Account Notice -->
+        <section class="dash-card col-6" aria-label="Password Settings">
+          <div class="dash-card-header">
+            <h2 class="dash-card-title">Password &amp; security</h2>
+          </div>
+
+          <div th:if="${isGoogleAccount}" class="app-alert app-alert-info" style="margin-bottom: 0;">
+            <div>
+              <strong>Google-created account:</strong> Use Forgot password to set a password.
+              <div style="margin-top: 8px;">
+                <a th:href="@{/forgot-password}" class="btn btn-secondary btn-sm">Go to Forgot password</a>
+              </div>
+            </div>
+          </div>
+
+          <form th:unless="${isGoogleAccount}"
+                th:action="@{/app/settings/password}"
+                th:object="${passwordForm}"
+                method="post"
+                class="js-settings-form"
+                novalidate>
+            <div class="app-alert app-alert-danger" th:if="${#fields.hasGlobalErrors()}">
+              <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: var(--space-12);">
+              <label for="current-password" class="form-label">Current password</label>
+              <input id="current-password"
+                     type="password"
+                     th:field="*{currentPassword}"
+                     class="form-control"
+                     th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid' : ''"
+                     autocomplete="current-password"
+                     required>
+              <span class="field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}">Error</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: var(--space-12);">
+              <label for="new-password" class="form-label">New password (8+ chars, uppercase &amp; digit)</label>
+              <input id="new-password"
+                     type="password"
+                     th:field="*{newPassword}"
+                     class="form-control"
+                     th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid' : ''"
+                     autocomplete="new-password"
+                     minlength="8"
+                     required>
+              <span class="field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}">Error</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: var(--space-16);">
+              <label for="confirm-password" class="form-label">Confirm new password</label>
+              <input id="confirm-password"
+                     type="password"
+                     th:field="*{confirmPassword}"
+                     class="form-control"
+                     th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid' : ''"
+                     autocomplete="new-password"
+                     required>
+              <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Error</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <span style="font-size: 0.8rem; color: var(--muted);">Changing password signs out all other active sessions.</span>
+              <button type="submit" class="btn btn-primary" data-loading-text="Updating...">Update password</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. Connected Sign-In Methods -->
+        <section class="dash-card col-6" aria-label="Connected Sign-In Methods">
+          <div class="dash-card-header">
+            <h2 class="dash-card-title">Connected sign-in methods</h2>
+          </div>
+          <div class="med-manage-list">
+            <div class="med-manage-card">
+              <div class="med-manage-main">
+                <div class="med-name" th:text="${authProvider == 'LOCAL' ? 'Email &amp; Password' : authProvider + ' Sign-In'}">Email &amp; Password</div>
+                <div class="med-dosage-time" th:text="${accountEmail}">user@example.com</div>
+              </div>
+              <span class="med-tag status-active">Primary</span>
+            </div>
+
+            <div th:if="${#lists.isEmpty(connectedIdentities)}" style="font-size: 0.875rem; color: var(--muted);">
+              No external social identities linked.
+            </div>
+            <div th:each="ident : ${connectedIdentities}" class="med-manage-card">
+              <div class="med-manage-main">
+                <div class="med-name" th:text="${ident.provider}">GOOGLE</div>
+                <div class="med-dosage-time" th:text="${ident.email != null ? ident.email : accountEmail}">linked@example.com</div>
+              </div>
+              <span class="med-tag status-active">Connected</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Export My Data -->
+        <section class="dash-card col-6" aria-label="Export Account Data">
+          <div class="dash-card-header">
+            <h2 class="dash-card-title">Export my data</h2>
+          </div>
+          <p style="margin: 0 0 var(--space-16) 0; color: var(--text);">
+            Download a JSON archive of your family profiles, medicines, appointments, vital readings, health records metadata, and emergency contacts. Passwords and tokens are never included.
+          </p>
+          <a th:href="@{/app/settings/export}"
+             class="btn btn-secondary"
+             download="familycare-data-export.json">
+            Download JSON export
+          </a>
+        </section>
+
+        <!-- 5. Danger Zone: Delete My Account -->
+        <section class="dash-card col-12 settings-danger-card" aria-label="Delete Account">
+          <div class="dash-card-header">
+            <h2 class="dash-card-title" style="color: var(--danger);">Delete my account</h2>
+          </div>
+          <p style="margin: 0 0 var(--space-16) 0; color: var(--text);">
+            Deleting your account anonymizes your name, email, and phone number, revokes linked sign-in identities and sessions, and logs you out permanently.
+          </p>
+
+          <form id="delete-account-form"
+                th:action="@{/app/settings/delete-account}"
+                th:object="${deleteAccountForm}"
+                method="post"
+                class="form-grid"
+                novalidate>
+            <div class="form-group">
+              <label for="delete-password" class="form-label">Confirm your password</label>
+              <input id="delete-password"
+                     type="password"
+                     th:field="*{password}"
+                     class="form-control"
+                     th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
+                     autocomplete="current-password"
+                     required>
+              <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Password error</span>
+            </div>
+
+            <div class="form-group">
+              <label for="delete-confirm-text" class="form-label">Type DELETE to confirm</label>
+              <input id="delete-confirm-text"
+                     type="text"
+                     th:field="*{confirmText}"
+                     class="form-control"
+                     th:classappend="${#fields.hasErrors('confirmText')} ? 'is-invalid' : ''"
+                     placeholder="DELETE"
+                     required>
+              <span class="field-error" th:if="${#fields.hasErrors('confirmText')}" th:errors="*{confirmText}">Confirmation error</span>
+            </div>
+
+            <div class="form-group-full" style="display: flex; justify-content: flex-end;">
+              <button type="submit" id="delete-account-submit-btn" class="btn btn-danger">Delete my account</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <script th:src="@{/js/settings.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>

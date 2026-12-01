@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Family Chat')}">
+  <title>Family Chat | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Family Chat', 'chat', ~{::#app-chat-body})}">
+    <div id="app-chat-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Family Chat Header">
+        <div>
+          <h1 class="app-page-title">Family chat</h1>
+          <p class="app-page-subtitle">
+            Private messaging for <strong th:text="${householdName}">your household</strong>.
+            Messages are retained for 90 days.
+          </p>
+        </div>
+        <div class="family-header-actions">
+          <a th:href="@{/app/family/people}" class="btn btn-secondary btn-sm">People &amp; access</a>
+        </div>
+      </section>
+
+      <!-- Flash Alert -->
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <span th:text="${errorMessage}">Unable to send message.</span>
+      </div>
+
+      <!-- Solo Household Prompt -->
+      <section class="dash-card"
+               th:if="${activeMemberCount != null and activeMemberCount <= 1 and #lists.isEmpty(messages)}"
+               style="margin-bottom: var(--space-16);"
+               aria-label="Invite Household Members">
+        <div class="empty-state">
+          <h2 class="empty-state-title">No other household members yet</h2>
+          <p class="empty-state-desc">
+            Invite a spouse, family member, or caregiver so you can coordinate medicines, visits, and care updates together.
+          </p>
+          <a th:href="@{/app/family/people}" class="btn btn-primary" id="chat-invite-link">
+            Invite people on People &amp; access
+          </a>
+        </div>
+      </section>
+
+      <!-- Chat Thread & Composer -->
+      <section class="dash-card chat-shell" aria-label="Household Chat Thread">
+        <div class="chat-status-bar">
+          <span id="chat-poll-status" class="chat-poll-status">Connected • live updates every 5s</span>
+          <span class="chat-member-count" th:text="${activeMemberCount + ' household account(s)'}">1 account</span>
+        </div>
+
+        <div id="chat-messages-list"
+             class="chat-messages-list"
+             role="log"
+             aria-live="polite"
+             th:attr="data-latest-id=${latestMessageId != null ? latestMessageId : 0},
+                      data-poll-url=@{/app/chat/messages}">
+
+          <div id="chat-empty-state"
+               class="empty-state"
+               th:if="${#lists.isEmpty(messages)}">
+            <p class="empty-state-desc" th:if="${activeMemberCount != null and activeMemberCount <= 1}">
+              Start your family notes here or <a th:href="@{/app/family/people}">invite household members</a> to join the room.
+            </p>
+            <p class="empty-state-desc" th:unless="${activeMemberCount != null and activeMemberCount <= 1}">
+              No messages yet. Say hello to start the conversation!
+            </p>
+          </div>
+
+          <article th:each="msg : ${messages}"
+                   class="chat-msg"
+                   th:classappend="${msg.ownMessage} ? ' chat-msg-own' : ''"
+                   th:attr="data-msg-id=${msg.id}">
+            <div class="chat-msg-header">
+              <span class="chat-msg-sender" th:text="${msg.senderName}">Sender</span>
+              <span class="chat-role-badge" th:text="${#strings.replace(msg.senderRole, '_', ' ')}">MEMBER</span>
+              <span class="chat-msg-time"
+                    th:if="${msg.createdAt != null}"
+                    th:text="${#temporals.format(msg.createdAt, 'h:mm a')}">12:00 PM</span>
+            </div>
+            <p class="chat-msg-body" th:text="${msg.body}">Plain text message</p>
+          </article>
+        </div>
+
+        <div id="chat-inline-error" class="app-alert app-alert-danger" role="alert" hidden></div>
+
+        <form id="chat-send-form"
+              class="chat-composer"
+              method="post"
+              th:action="@{/app/chat/messages}">
+          <div class="chat-input-wrap">
+            <label for="chat-body-input" class="sr-only">Message to your household</label>
+            <textarea id="chat-body-input"
+                      name="body"
+                      class="fc-input chat-textarea"
+                      rows="2"
+                      required
+                      maxlength="1000"
+                      placeholder="Write a plain-text message to your household (max 1000 characters)..."></textarea>
+            <div class="chat-composer-meta">
+              <span id="chat-char-count" class="form-hint">0 / 1000</span>
+              <button type="submit" id="chat-send-btn" class="btn btn-primary btn-sm">Send</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+    </div>
+  </th:block>
+
+  <script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>

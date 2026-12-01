@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/user_layout :: userHead('Family Members')}">
+  <title>Family Members | FamilyCare</title>
+</head>
+
+<body>
+  <th:block th:replace="~{fragments/user_layout :: shell('Family Members', 'family', ~{::#app-family-body})}">
+    <div id="app-family-body">
+
+      <!-- Page Header -->
+      <section class="app-page-header" aria-label="Family Profiles Header">
+        <div>
+          <h1 class="app-page-title">Family members</h1>
+          <p class="app-page-subtitle">
+            Manage personal profiles, blood types, allergies, and conditions (<span th:text="${memberCount}">0</span> of <span th:text="${maxMembers}">20</span> profiles).
+          </p>
+        </div>
+
+        <div class="family-header-actions">
+          <a th:href="@{/app/family/people}" class="btn btn-secondary" id="nav-people-access-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>People &amp; access</span>
+          </a>
+
+          <button type="button"
+                  id="open-add-member-btn"
+                  class="btn btn-primary"
+                  th:if="${isHouseholdAdmin == null or isHouseholdAdmin}"
+                  th:disabled="${memberCount >= maxMembers}"
+                  th:attr="aria-disabled=${memberCount >= maxMembers}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Add member</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Flash Alerts -->
+      <div th:if="${successMessage != null}" class="app-alert app-alert-success" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span th:text="${successMessage}">Operation successful.</span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="app-alert app-alert-danger" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
+
+      <!-- Empty State -->
+      <section class="dash-card" th:if="${#lists.isEmpty(memberViews)}" aria-label="Empty Family Members">
+        <div class="empty-state">
+          <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <h2 class="empty-state-title">No family profiles yet</h2>
+          <p class="empty-state-desc">Add family members to track their medications, blood types, allergies, and medical history.</p>
+          <button type="button" class="btn btn-primary btn-open-add-member">Add member</button>
+        </div>
+      </section>
+
+      <!-- Family Member Cards Grid -->
+      <section class="family-grid" th:unless="${#lists.isEmpty(memberViews)}" aria-label="Family Member Cards">
+        <article th:each="mem : ${memberViews}" class="family-card">
+          <div class="family-card-top">
+            <div class="family-avatar" th:text="${mem.initials}">FC</div>
+            <div>
+              <h2 class="family-name" th:text="${mem.fullName}">Member Name</h2>
+              <div class="family-rel">
+                <span th:text="${mem.relationship}">Relationship</span>
+                <span th:if="${mem.age != null}" th:text="' • ' + ${mem.age} + ' yrs'"> • 35 yrs</span>
+                <span th:if="${mem.age == null}"> • Age not set</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="family-chips">
+            <span class="med-tag" th:text="'Blood: ' + ${mem.bloodType}">Blood: Unknown</span>
+            <span class="med-tag" th:if="${mem.dateOfBirthFormatted != null}" th:text="'DOB: ' + ${mem.dateOfBirthFormatted}">DOB: Jan 1, 1990</span>
+          </div>
+
+          <div class="family-card-meta">
+            <div class="family-meta-row">
+              <span class="family-meta-label">Allergies:</span>
+              <span th:text="${mem.allergies != null && !#strings.isEmpty(mem.allergies) ? mem.allergies : 'None listed'}">None listed</span>
+            </div>
+            <div class="family-meta-row">
+              <span class="family-meta-label">Conditions:</span>
+              <span th:text="${mem.chronicConditions != null && !#strings.isEmpty(mem.chronicConditions) ? mem.chronicConditions : 'None listed'}">None listed</span>
+            </div>
+            <div class="family-meta-row" th:if="${mem.hasLinkedRecords()}">
+              <span class="family-meta-label">Linked:</span>
+              <span th:text="${mem.medicineCount + ' med(s), ' + mem.appointmentCount + ' appt(s), ' + mem.vitalCount + ' vital(s)'}">0 linked</span>
+            </div>
+          </div>
+
+          <div class="family-card-actions" th:if="${isHouseholdAdmin == null or isHouseholdAdmin or householdRole == 'FAMILY_MEMBER'}">
+            <button type="button"
+                    class="btn btn-secondary btn-sm btn-edit-member"
+                    th:attr="data-member-id=${mem.id},
+                             data-update-url=@{'/app/family/' + ${mem.id}},
+                             data-full-name=${mem.fullName},
+                             data-relationship=${mem.relationship},
+                             data-dob=${mem.dateOfBirthIso},
+                             data-blood-type=${mem.bloodType},
+                             data-allergies=${mem.allergies != null ? mem.allergies : ''},
+                             data-conditions=${mem.chronicConditions != null ? mem.chronicConditions : ''}">
+              Edit
+            </button>
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm btn-delete-member"
+                    th:if="${isHouseholdAdmin == null or isHouseholdAdmin}"
+                    th:attr="data-member-id=${mem.id},
+                             data-delete-url=@{'/app/family/' + ${mem.id} + '/delete'},
+                             data-member-name=${mem.fullName},
+                             data-med-count=${mem.medicineCount},
+                             data-appt-count=${mem.appointmentCount},
+                             data-vital-count=${mem.vitalCount}">
+              Delete
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Add / Edit Family Member Modal -->
+      <div id="family-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="family-modal-title"
+           aria-hidden="true"
+           th:attr="data-open-on-load=${openFamilyModal != null && openFamilyModal},
+                    data-create-url=@{/app/family},
+                    data-editing-id=${editingMemberId}">
+        <div class="fc-modal-box">
+          <div class="fc-modal-header">
+            <h2 id="family-modal-title" class="fc-modal-title"
+                th:text="${editingMemberId != null ? 'Edit family member' : 'Add family member'}">Add family member</h2>
+            <button type="button" class="fc-modal-close btn-close-family-modal" aria-label="Close dialog">&times;</button>
+          </div>
+
+          <form id="family-member-form"
+                th:object="${familyForm}"
+                th:action="${editingMemberId != null} ? @{'/app/family/' + ${editingMemberId}} : @{/app/family}"
+                method="post"
+                novalidate>
+            <div class="form-grid">
+              <div class="form-group form-group-full">
+                <label for="member-full-name" class="form-label">Full name</label>
+                <input id="member-full-name"
+                       type="text"
+                       th:field="*{fullName}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('fullName')}"
+                       minlength="2"
+                       maxlength="100"
+                       required
+                       placeholder="e.g. Eleanor Vance">
+                <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Full name error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="member-relationship" class="form-label">Relationship</label>
+                <select id="member-relationship"
+                        th:field="*{relationship}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('relationship')} ? 'is-invalid' : ''"
+                        th:attr="aria-invalid=${#fields.hasErrors('relationship')}"
+                        required>
+                  <option value="">Select relationship...</option>
+                  <option th:each="rel : ${relationships}" th:value="${rel}" th:text="${rel}">Self</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('relationship')}" th:errors="*{relationship}">Relationship error</span>
+              </div>
+
+              <div class="form-group">
+                <label for="member-dob" class="form-label">Date of birth</label>
+                <input id="member-dob"
+                       type="date"
+                       th:field="*{dateOfBirth}"
+                       class="form-control"
+                       th:classappend="${#fields.hasErrors('dateOfBirth')} ? 'is-invalid' : ''"
+                       th:attr="aria-invalid=${#fields.hasErrors('dateOfBirth')}, max=${todayIso}"
+                       min="1901-01-01">
+                <span class="field-error" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}">DOB error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="member-blood-type" class="form-label">Blood type</label>
+                <select id="member-blood-type"
+                        th:field="*{bloodType}"
+                        class="form-control"
+                        th:classappend="${#fields.hasErrors('bloodType')} ? 'is-invalid' : ''"
+                        th:attr="aria-invalid=${#fields.hasErrors('bloodType')}"
+                        required>
+                  <option th:each="bt : ${bloodTypes}" th:value="${bt}" th:text="${bt}">Unknown</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('bloodType')}" th:errors="*{bloodType}">Blood type error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="member-allergies" class="form-label">Allergies (optional, max 500 characters)</label>
+                <textarea id="member-allergies"
+                          th:field="*{allergies}"
+                          class="form-control"
+                          th:classappend="${#fields.hasErrors('allergies')} ? 'is-invalid' : ''"
+                          th:attr="aria-invalid=${#fields.hasErrors('allergies')}"
+                          maxlength="500"
+                          placeholder="e.g. Penicillin, Peanuts"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('allergies')}" th:errors="*{allergies}">Allergies error</span>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="member-conditions" class="form-label">Chronic conditions (optional, max 500 characters)</label>
+                <textarea id="member-conditions"
+                          th:field="*{chronicConditions}"
+                          class="form-control"
+                          th:classappend="${#fields.hasErrors('chronicConditions')} ? 'is-invalid' : ''"
+                          th:attr="aria-invalid=${#fields.hasErrors('chronicConditions')}"
+                          maxlength="500"
+                          placeholder="e.g. Type 2 Diabetes, Hypertension"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('chronicConditions')}" th:errors="*{chronicConditions}">Conditions error</span>
+              </div>
+            </div>
+
+            <div class="fc-modal-actions">
+              <button type="button" class="btn btn-secondary btn-close-family-modal">Cancel</button>
+              <button type="submit" id="family-submit-btn" class="btn btn-primary" data-loading-text="Saving...">Save member</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Confirm Delete Member Modal -->
+      <div id="family-delete-modal"
+           class="modal-backdrop"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="family-delete-title"
+           aria-hidden="true">
+        <div class="fc-modal-box fc-modal-box-sm">
+          <div class="fc-modal-header">
+            <h2 id="family-delete-title" class="fc-modal-title">Remove family member?</h2>
+            <button type="button" class="fc-modal-close btn-close-delete-modal" aria-label="Close dialog">&times;</button>
+          </div>
+          <p id="family-delete-desc" style="color: var(--text); margin: 0 0 12px 0;">
+            Are you sure you want to remove <strong id="family-delete-name">this member</strong>? This action cannot be undone.
+          </p>
+          <p id="family-delete-linked-note" class="field-error" style="display: none; margin: 0 0 12px 0;"></p>
+          <form id="family-delete-form" method="post" action="">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+            <div class="fc-modal-actions">
+              <button type="button" id="family-delete-cancel-btn" class="btn btn-secondary btn-close-delete-modal">Cancel</button>
+              <button type="submit" id="family-delete-confirm-btn" class="btn btn-danger" data-loading-text="Removing...">Delete member</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <script th:src="@{/js/family.js}"></script>
+    </div>
+  </th:block>
+</body>
+</html>
